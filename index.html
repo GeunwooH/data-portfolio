@@ -45,7 +45,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <header><div class="wrap">
 <h1>PDF·엑셀·데이터 정리 / Korean subtitles</h1>
 <p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 4건은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
-<nav><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#en">English</a></nav>
+<nav><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#order">How to order</a></nav>
 </div></header>
 <div class="wrap"><main>
 <p class="note">이 페이지에는 고객 자료, 개인정보, 후기가 없습니다. 아직 받은 후기가 없어서, 결과를 직접 열어 보실 수 있게 공개 자료로 만든 사례와 결과 파일을 올려 두었습니다. 처리 시간은 맥북(M4)에서 도구가 실제로 돈 시간이며, 사람이 검수하는 시간은 포함하지 않았습니다.</p>
@@ -130,6 +130,24 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <tr><td><a href="#c">C. Web table → Excel</a></td><td data-l="Input">books.toscrape.com, a public scraping-practice site, pages 1-3 (robots.txt checked, 1.5 s between pages)</td><td data-l="Output">60 rows, summary by star rating, a crawl log</td><td data-l="Run time">7.8 s</td></tr>
 <tr><td><a href="#d">D. English video → Korean SRT</a></td><td data-l="Input">31 s public-domain VOA Learning English clip</td><td data-l="Output">English SRT and Korean SRT (max 18 chars per line, 2 lines), 0 timing issues</td><td data-l="Run time">about 14 s</td></tr>
 </table></div>
+<h3 id="cases">Case studies</h3>
+<ul>
+<li><a href="#a">A. PDF table → Excel</a>: 9 PDF pages, 7 tables, a check sheet with 846 of 846 numbers matched. <a href="samples/a-census-p12-20.xlsx" download>Result file</a></li>
+<li><a href="#b">B. Merge many CSVs</a>: 3 files with different headers and encodings into one sheet plus a reconciliation sheet. <a href="samples/b-merged-report.xlsx" download>Result file</a></li>
+<li><a href="#c">C. Web table → Excel</a>: 60 rows from a public practice site, with a crawl log. <a href="samples/c-books-web-report.xlsx" download>Result file</a></li>
+<li><a href="#d">D. English video → Korean SRT</a>: 31 s clip, 0 timing issues. <a href="samples/d-ko.srt" download>Result file</a></li>
+</ul>
+</section>
+
+<section id="order" class="note">
+<h2>How to order / 주문 방법</h2>
+<ol>
+<li>Send 1-2 sample pages or files and the layout you want through the platform message on kmong (<a href="https://kmong.com/@100%ED%98%B8">kmong.com/@100호</a>).</li>
+<li>I reply with scope, price and delivery date before you pay. Nothing is charged for this check.</li>
+<li>You order through the platform, so payment is held until delivery. Every delivery includes a check sheet (row counts and totals per source).</li>
+<li>Errors or omissions in the agreed scope are fixed twice for free.</li>
+</ol>
+<p>크몽 판매자 페이지(<a href="https://kmong.com/@100%ED%98%B8">kmong.com/@100호</a>)의 메시지로 샘플 1~2쪽과 원하는 양식을 보내 주시면, 결제 전에 범위·가격·일정을 먼저 안내합니다. 개인정보가 담긴 원본은 마스킹한 샘플만 받습니다.</p>
 </section>
 </main>
 <footer>출처: 국가데이터처 「2024 인구주택총조사 결과」 보도자료 · World Bank, World Development Indicators (CC BY 4.0) · books.toscrape.com · VOA Learning English via Wikimedia Commons (public domain).</footer>
