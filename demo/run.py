@@ -19,7 +19,7 @@ if "pypdfium2" not in sys.modules:
         def __getitem__(self, i):
             raise RuntimeError("OCR is not available in the browser demo")
 
-    stub.PdfDocument = PdfDocument
+    setattr(stub, "PdfDocument", PdfDocument)
     sys.modules["pypdfium2"] = stub
 
 import pdfplumber
@@ -52,11 +52,18 @@ def convert(path, out, pages, single_sheet):
         sys.argv = saved
     wb = load_workbook(out, read_only=True)
     checks = [[v for v in row] for row in wb["검산"].iter_rows(values_only=True)]
+    preview = None
+    if len(wb.sheetnames) > 1:
+        name = wb.sheetnames[1]
+        rows = [list(row) for row in wb[name].iter_rows(max_row=12, max_col=12, values_only=True)]
+        width = max((i + 1 for row in rows for i, v in enumerate(row) if v is not None), default=0)
+        preview = {"sheet": name, "rows": [row[:width] for row in rows]}
     return json.dumps({
         "summary": buf.getvalue().strip(),
         "pages": [i + 1 for i in picked],
         "noText": no_text,
         "sheets": wb.sheetnames,
         "checks": checks,
+        "preview": preview,
         "version": pdf2xlsx.__version__,
     }, ensure_ascii=False, default=str)

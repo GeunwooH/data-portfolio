@@ -109,6 +109,14 @@ function showResult(m) {
   $("checks").innerHTML =
     "<tr>" + head.map((h) => `<th>${esc(h)}</th>`).join("") + "</tr>" +
     rows.map((row) => "<tr>" + row.map((v, i) => `<td${i === 11 ? ` class="${v === "OK" ? "ok" : "bad"}"` : ""}>${esc(typeof v === "number" ? v.toLocaleString("en-US") : v)}</td>`).join("") + "</tr>").join("");
+  const p = r.preview;
+  $("previewbox").hidden = !p;
+  if (p) {
+    $("previewtitle").textContent = `미리보기: ${p.sheet} 시트 (앞부분만, 숫자 칸은 오른쪽 정렬)`;
+    $("preview").innerHTML = p.rows
+      .map((row, i) => "<tr>" + row.map((v) => (i === 0 ? `<th>${esc(v)}</th>` : typeof v === "number" ? `<td class="num">${esc(v.toLocaleString("en-US"))}</td>` : `<td>${esc(v)}</td>`)).join("") + "</tr>")
+      .join("");
+  }
   $("result").hidden = false;
   $("go").disabled = false;
   say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요.");
