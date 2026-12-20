@@ -25,8 +25,10 @@ worker.onmessage = (e) => {
   }
   if (m.type === "done") showResult(m);
   if (m.type === "error") {
-    say(`변환하지 못했습니다: ${m.message}`, true);
+    const notPdf = /PdfminerException|PDFSyntaxError|No \/Root|PSEOF/.test(m.message);
+    say(notPdf ? "PDF로 읽을 수 없는 파일입니다. 파일이 손상됐거나 암호가 걸려 있는지 확인해 주세요." : `변환하지 못했습니다: ${m.message.trim().split("\n").pop()}`, true);
     $("go").disabled = !state.pages;
+    if (!state.pages) $("fileinfo").textContent = `${state.name}: 열 수 없음`;
     window.demoLast = { error: m.message };
   }
 };
@@ -42,6 +44,7 @@ async function useFile(name, buffer) {
   state.pages = 0;
   $("go").disabled = true;
   $("result").hidden = true;
+  $("notext").hidden = true;
   $("fileinfo").textContent = `${name}: 쪽 수를 세는 중…`;
   if (!state.engineReady) say("변환 엔진을 내려받는 중입니다. 준비되면 바로 이어서 진행합니다…");
   worker.postMessage({ type: "count", bytes: buffer }, [buffer]);
@@ -91,7 +94,9 @@ function showResult(m) {
   a.download = state.name.replace(/\.pdf$/i, "") + ".xlsx";
   $("summary").textContent = rows.length
     ? `표 ${rows.length}개를 찾았고, 검산 ${ok}/${rows.length}개가 OK입니다. ${r.pages.length}쪽을 ${m.seconds < 0.1 ? "0.1초 안에" : `${m.seconds.toFixed(1)}초에`} 변환했습니다. 시트: ${r.sheets.join(", ")}`
-    : `고른 ${r.pages.length}쪽에서 표를 찾지 못했습니다. 쪽 번호나 PDF를 확인해 주세요.`;
+    : r.noText.length === r.pages.length
+      ? "고른 쪽에 글자층이 없어 스캔본으로 보입니다. 데모에는 OCR이 없으니 명령줄 도구를 쓰거나 주문해 주세요."
+      : `고른 ${r.pages.length}쪽에서 표를 찾지 못했습니다. 쪽 번호나 PDF를 확인해 주세요.`;
   $("notext").hidden = !r.noText.length;
   $("notext").textContent = r.noText.length
     ? `글자층이 없는 쪽(${r.noText.join(", ")}쪽)은 스캔본으로 보여 건너뛰었습니다. 이 쪽들은 명령줄 도구의 OCR로 변환할 수 있습니다.`
