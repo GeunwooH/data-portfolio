@@ -77,6 +77,10 @@ $("go").addEventListener("click", () => {
     say("쪽은 1-3,7 처럼 숫자와 쉼표, 붙임표로 적어 주세요.", true);
     return;
   }
+  if (pages && !pages.split(",").some((part) => Number(part.split("-")[0]) >= 1 && Number(part.split("-")[0]) <= state.pages)) {
+    say(`이 PDF는 ${state.pages}쪽입니다. 1~${state.pages} 안에서 쪽을 골라 주세요.`, true);
+    return;
+  }
   $("go").disabled = true;
   $("result").hidden = true;
   say("변환하는 중입니다…");
