@@ -34,7 +34,8 @@ ul.lim{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:14px}
 #en{border-top:2px solid var(--bd);margin-top:40px;padding-top:24px}
 #en h2{font-size:22px}
 #en table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
-#en td,#en th{border:1px solid var(--bd);padding:8px;text-align:left;vertical-align:top}
+#en td,#en th{border:1px solid var(--bd);padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.tw{overflow-x:auto}
 footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 @media (max-width:720px){.ba{grid-template-columns:1fr}dl{grid-template-columns:1fr}dt{margin-top:6px}section.case{padding:16px}}
 </style>
@@ -121,13 +122,13 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <section id="en">
 <h2>English summary</h2>
 <p>Four before/after samples built only from public data. Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
-<table>
+<div class="tw"><table>
 <tr><th>Case</th><th>Input (public)</th><th>Output</th><th>Run time</th></tr>
 <tr><td><a href="#a">A. PDF table → Excel</a></td><td>Statistics Korea 2024 Census press release PDF, pages 12-20</td><td>7 tables in 7 sheets, merged cells kept, a check sheet that matches every table's numbers against the PDF text (846 of 846 numbers)</td><td>19 s</td></tr>
 <tr><td><a href="#b">B. Merge many CSVs</a></td><td>World Bank population data (CC BY 4.0) split into 3 CSVs with different headers, encodings, delimiters and number formats</td><td>One merged sheet with source file and row, duplicate flagged, summaries with SUM formulas, a reconciliation sheet</td><td>0.1 s</td></tr>
 <tr><td><a href="#c">C. Web table → Excel</a></td><td>books.toscrape.com, a public scraping-practice site, pages 1-3 (robots.txt checked, 1.5 s between pages)</td><td>60 rows, summary by star rating, a crawl log</td><td>7.8 s</td></tr>
 <tr><td><a href="#d">D. English video → Korean SRT</a></td><td>31 s public-domain VOA Learning English clip</td><td>English SRT and Korean SRT (max 18 chars per line, 2 lines), 0 timing issues</td><td>about 14 s</td></tr>
-</table>
+</table></div>
 </section>
 </main>
 <footer>출처: 국가데이터처 「2024 인구주택총조사 결과」 보도자료 · World Bank, World Development Indicators (CC BY 4.0) · books.toscrape.com · VOA Learning English via Wikimedia Commons (public domain).</footer>
