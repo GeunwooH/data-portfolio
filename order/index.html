@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주문 안내: 엑셀·CSV 취합 자동화, PDF 표 → 엑셀 변환</title>
+<meta name="description" content="엑셀·CSV 취합 자동화와 PDF 표 엑셀 변환을 맡기실 때 보내 주실 자료, 패키지별 가격과 기간, 수정 규칙, 파일 삭제 원칙, 결제 방법을 한 페이지에 정리했습니다.">
+<link rel="canonical" href="https://geunwooh.github.io/data-portfolio/order/">
+<meta property="og:title" content="주문 안내: 엑셀·CSV 취합 자동화, PDF 표 → 엑셀 변환">
+<meta property="og:description" content="보내 주실 자료, 가격과 기간, 수정 규칙, 파일 삭제 원칙, 결제 방법(크몽·재능넷 안에서만).">
+<meta property="og:url" content="https://geunwooh.github.io/data-portfolio/order/">
+<style>
+:root{--g:#1f6f43;--bd:#e3e6ea;--mut:#5b6470}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#1d2228;line-height:1.7;background:#f7f8fa}
+header{background:var(--g);color:#fff;padding:32px 20px 26px}
+header h1{margin:0 0 8px;font-size:clamp(21px,4.5vw,32px);line-height:1.3}
+header p{margin:0;opacity:.92;max-width:760px}
+header a{color:#fff}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+nav a{color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 12px;text-decoration:none;font-size:14px}
+main{padding:24px 0 40px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:20px 22px;margin:0 0 18px}
+.card h2{margin:0 0 10px;font-size:20px}
+.note{background:#fff;border:1px solid var(--bd);border-left:4px solid var(--g);padding:12px 16px;border-radius:6px;font-size:15px;margin:0 0 18px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--bd);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f1f5f3}
+td.p{white-space:nowrap;font-weight:700}
+ol,ul{padding-left:22px;margin:8px 0}
+li{margin:4px 0}
+.mut{color:var(--mut);font-size:14px}
+footer{color:var(--mut);font-size:13px;padding:8px 0 40px}
+@media (max-width:640px){table,tbody,tr,td{display:block;width:100%}tr:first-child{display:none}tr{border:1px solid var(--bd);border-radius:6px;margin:0 0 10px}td{border:0;border-top:1px solid var(--bd)}td:first-child{border-top:0}td[data-l]::before{content:attr(data-l) ": ";font-weight:700;color:var(--mut)}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>주문 안내</h1>
+<p>엑셀·CSV 취합 자동화와 PDF 표 → 엑셀 변환을 맡기실 때 필요한 내용을 한 페이지에 모았습니다. 결제 전에 샘플을 먼저 보고 맞는 옵션과 일정을 알려 드리며, 이 확인에는 비용이 들지 않습니다.</p>
+<nav><a href="../">작업 사례</a><a href="../demo/">PDF → 엑셀 해 보기</a><a href="../merge/">엑셀·CSV 합치기 해 보기</a><a href="#send">보내 주실 것</a><a href="#price">가격·기간</a><a href="#revise">수정 규칙</a><a href="#privacy">파일 보관</a><a href="#pay">결제</a></nav>
+</div></header>
+<div class="wrap"><main>
+
+<p class="note"><b>먼저 무료로 확인해 보셔도 됩니다.</b> <a href="../demo/">PDF 표 → 엑셀 변환</a>과 <a href="../merge/">엑셀·CSV 합치기</a>를 브라우저에서 직접 돌려 볼 수 있습니다. 파일은 어떤 서버에도 올라가지 않습니다. 결과가 거의 맞는데 손볼 곳이 남는 경우, 양식이 매달 바뀌는 경우, 반복 실행용 도구가 필요한 경우에 주문해 주시면 됩니다.</p>
+
+<section class="card" id="send">
+<h2>1. 보내 주실 것</h2>
+<ol>
+<li><b>샘플 파일 1~2개</b>: 엑셀·CSV 한두 개, 또는 PDF 1~2쪽이면 충분합니다. 전체 파일은 결제 후에 받습니다.</li>
+<li><b>원하시는 결과 모양</b>: 열 순서, 필요한 열, 거래처별·월별 같은 집계 기준을 적어 주세요. 손으로 만든 예전 결과 파일이 있으면 가장 좋습니다.</li>
+<li><b>지금 손으로 하시는 순서와 예외 규칙</b>(취합 자동화만): "반품은 빼고", "단위가 천 원인 파일이 섞여 있음"처럼 평소에 손으로 고치는 부분을 알려 주세요.</li>
+</ol>
+<p><b>개인정보는 가려서 보내 주세요.</b> 이름·전화번호·주민번호·계좌 같은 칸은 "홍길동", "010-0000-0000"처럼 바꾸거나 지운 샘플로도 구조와 규칙을 확인할 수 있습니다. 실제 값이 꼭 필요한 작업이면 그 칸이 무엇인지만 먼저 알려 주세요.</p>
+<p class="mut">PDF는 글자를 드래그로 선택할 수 있는 파일(컴퓨터로 만든 PDF)인지, 스캔본·사진인지에 따라 옵션이 달라집니다. 잘 모르시면 그대로 보내 주시면 확인해 드립니다.</p>
+</section>
+
+<section class="card" id="price">
+<h2>2. 가격과 기간</h2>
+<p>아래 가격과 기간은 크몽에 등록한 패키지와 같습니다. 기간은 결제 후 전체 자료를 받은 날부터 셉니다.</p>
+<h3>엑셀·CSV 취합 정리 자동화</h3>
+<div class="tw"><table>
+<tr><th>패키지</th><th>가격</th><th>내용</th><th>기간</th><th>수정</th></tr>
+<tr><td>STANDARD<br>파일 정리 1회 처리</td><td class="p" data-l="가격">5만 원</td><td data-l="내용">보내 주신 엑셀·CSV를 정해 주신 규칙대로 정리·합치기·집계해 결과 파일 1개로 드립니다.</td><td data-l="기간">2일</td><td data-l="수정">2회</td></tr>
+<tr><td>DELUXE<br>반복 실행 자동화 도구</td><td class="p" data-l="가격">15만 원</td><td data-l="내용">버튼 한 번(또는 파일 끌어놓기)으로 돌리는 실행 파일과 설명서. 입력 양식 1종, 처리 규칙 3개까지.</td><td data-l="기간">4일</td><td data-l="수정">2회</td></tr>
+<tr><td>PREMIUM<br>다중 파일 보고서 자동화</td><td class="p" data-l="가격">35만 원</td><td data-l="내용">입력 양식 3종 취합, 요약표·차트 보고서 자동 생성, 오류 행 표시, 실행 기록. 실행 파일·소스 코드·설명서.</td><td data-l="기간">7일</td><td data-l="수정">3회</td></tr>
+</table></div>
+<h3>PDF 표 → 엑셀 변환</h3>
+<div class="tw"><table>
+<tr><th>패키지</th><th>가격</th><th>분량</th><th>기간</th><th>수정</th></tr>
+<tr><td>STANDARD</td><td class="p" data-l="가격">1만 원</td><td data-l="분량">글자 선택되는 PDF 5쪽, 표 1종</td><td data-l="기간">1일</td><td data-l="수정">1회</td></tr>
+<tr><td>DELUXE</td><td class="p" data-l="가격">3만 원</td><td data-l="분량">텍스트 PDF 30쪽 또는 스캔본 10쪽, 서식 정리와 검산 시트</td><td data-l="기간">2일</td><td data-l="수정">2회</td></tr>
+<tr><td>PREMIUM</td><td class="p" data-l="가격">7만 원</td><td data-l="분량">텍스트 PDF 100쪽 또는 스캔본 30쪽, 표 3종까지 시트별 정리</td><td data-l="기간">3일</td><td data-l="수정">2회</td></tr>
+</table></div>
+<p>모든 납품물에는 <b>검산 시트</b>가 들어갑니다. 원본별 행 수와 합계(PDF는 쪽 수·행 수·금액 합계)를 결과와 나란히 적어, 빠진 행이나 잘못 옮긴 숫자가 없는지 직접 확인하실 수 있습니다.</p>
+<p class="mut">패키지 분량을 넘거나 범위가 애매하면 결제 전에 금액을 먼저 말씀드립니다. 회계·세무 판단은 하지 않으며, 개인 전문가라 세금계산서는 발행되지 않습니다.</p>
+</section>
+
+<section class="card" id="revise">
+<h2>3. 수정 규칙</h2>
+<ul>
+<li><b>원본과 다른 부분은 횟수와 상관없이 고칩니다.</b> 빠진 행, 잘못 옮긴 숫자·글자, 합의한 규칙과 다르게 처리된 행이 여기에 해당합니다. PDF 변환은 납품 후 7일, 취합 자동화는 납품 후 14일 안에 알려 주시면 됩니다.</li>
+<li><b>열 순서 변경, 열 추가·삭제, 서식(색, 정렬, 숫자 표시) 변경</b>은 위 표의 수정 횟수 안에서 반영합니다.</li>
+<li><b>새 파일·새 양식 추가, 패키지 분량을 넘는 작업</b>은 새 작업으로 보고 비용을 먼저 안내합니다.</li>
+</ul>
+</section>
+
+<section class="card" id="privacy">
+<h2>4. 파일 보관과 개인정보</h2>
+<ul>
+<li>받은 파일은 이 작업에만 쓰고, <b>납품이 끝나면 삭제합니다.</b></li>
+<li>고객 자료는 이 포트폴리오나 다른 곳에 사례로 올리지 않습니다. 이 사이트의 사례는 모두 공개 자료나 직접 만든 가상 자료로 만들었습니다.</li>
+<li>무료 데모(<a href="../demo/">PDF</a>, <a href="../merge/">합치기</a>)는 브라우저 안에서만 돌아가므로 파일이 전송되지 않습니다.</li>
+</ul>
+</section>
+
+<section class="card" id="pay">
+<h2>5. 문의와 결제</h2>
+<p><b>결제는 크몽 또는 재능넷 안에서만 받습니다.</b> 계좌 이체나 외부 메신저로 따로 결제를 요청하지 않으며, 그런 요청을 받으시면 응하지 마세요. 플랫폼에서 결제하시면 납품을 확인하실 때까지 대금이 플랫폼에 보관됩니다.</p>
+<ol>
+<li>크몽 판매자 페이지 <a href="https://kmong.com/@100%ED%98%B8">kmong.com/@100호</a>의 메시지로 샘플과 원하시는 결과 모양을 보내 주세요.</li>
+<li>범위·패키지·납기를 답장으로 안내합니다. 결제 전 확인은 무료입니다.</li>
+<li>안내 내용이 맞으면 해당 서비스에서 결제해 주시고, 전체 파일을 플랫폼 메시지로 보내 주세요.</li>
+<li>결과 파일과 검산 시트를 함께 납품합니다.</li>
+</ol>
+<p class="mut">2026년 12월 21일 기준으로 PDF → 엑셀 변환 서비스와 재능넷 서비스는 플랫폼 심사 중입니다. 심사가 끝나기 전에는 크몽 판매자 페이지 메시지로 문의해 주시면 같은 조건으로 안내합니다.</p>
+</section>
+
+</main>
+<footer>이 페이지에는 후기나 판매 실적 숫자가 없습니다. 아직 받은 후기가 없어서, 결과를 직접 열어 보실 수 있는 <a href="../">공개 자료 사례</a>와 무료 데모를 대신 올려 두었습니다.</footer>
+</div>
+</body>
+</html>
