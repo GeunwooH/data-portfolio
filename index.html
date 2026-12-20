@@ -45,7 +45,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <header><div class="wrap">
 <h1>PDF·엑셀·데이터 정리 / Korean subtitles</h1>
 <p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 4건은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
-<nav><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#order">How to order</a></nav>
+<nav><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
 </div></header>
 <div class="wrap"><main>
 <p class="note">이 페이지에는 고객 자료, 개인정보, 후기가 없습니다. 아직 받은 후기가 없어서, 결과를 직접 열어 보실 수 있게 공개 자료로 만든 사례와 결과 파일을 올려 두었습니다. 처리 시간은 맥북(M4)에서 도구가 실제로 돈 시간이며, 사람이 검수하는 시간은 포함하지 않았습니다.</p>
@@ -136,7 +136,48 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <li><a href="#b">B. Merge many CSVs</a>: 3 files with different headers and encodings into one sheet plus a reconciliation sheet. <a href="samples/b-merged-report.xlsx" download>Result file</a></li>
 <li><a href="#c">C. Web table → Excel</a>: 60 rows from a public practice site, with a crawl log. <a href="samples/c-books-web-report.xlsx" download>Result file</a></li>
 <li><a href="#d">D. English video → Korean SRT</a>: 31 s clip, 0 timing issues. <a href="samples/d-ko.srt" download>Result file</a></li>
+<li><a href="#e">E. Customer CSVs merged and de-duplicated</a>: 199 rows in, 180 out, totals reconciled. <a href="samples/e-customers-clean.xlsx" download>Result file</a></li>
+<li><a href="#f">F. 12 monthly sheets → one report</a>: 280 orders, $70,984.00, all months matched. <a href="samples/f-sales-report.xlsx" download>Result file</a></li>
+<li><a href="#g">G. Receipts → expense table</a>: 6 receipts, 30 lines, every TOTAL matched. <a href="samples/g-receipts.xlsx" download>Result file</a></li>
 </ul>
+<h3 id="more">More cases (synthetic data)</h3>
+<p>The three cases below use generated data (no real customers), so the input files can be shared in full. Every result has a Checksum sheet; the figures here are read from that sheet.</p>
+
+<section class="case" id="e">
+<span class="tag">Case E</span><span class="tag">CSV merge + dedupe</span>
+<h2>Three customer exports merged and de-duplicated</h2>
+<dl>
+<dt>Problem</dt><dd>Three systems exported the same customer list with different separators, header names, date formats (2024-03-05, 05.03.2024, 03/05/2024) and amount styles. Some customers appear in two exports.</dd>
+<dt>Input</dt><dd>crm_export.csv (70 rows), shop_export.csv (72), newsletter_export.csv (57): 199 rows.</dd>
+<dt>Result</dt><dd>180 unique customers. 19 duplicates (same ID and e-mail) moved to their own sheet instead of being deleted. Totals: $95,056.00 in all inputs − $9,962.02 in duplicates = $85,093.98 in the clean list, <b>OK</b>.</dd>
+</dl>
+<figure><img src="img/e-checksum.png" alt="Checksum sheet for the customer merge" loading="lazy" width="1200" height="900"><figcaption>Checksum sheet: rows and totals per source file.</figcaption></figure>
+<div class="dl"><a href="samples/e-customers-clean.xlsx" download>Result file</a><a class="sec" href="samples/e-input-csv.zip" download>Input files</a></div>
+</section>
+
+<section class="case" id="f">
+<span class="tag">Case F</span><span class="tag">12 sheets → report</span>
+<h2>Twelve monthly sheets into one sales report</h2>
+<dl>
+<dt>Problem</dt><dd>One workbook with a sheet per month (Jan–Dec). The owner wants revenue by region and month and a product summary without copy-pasting twelve tabs.</dd>
+<dt>Input</dt><dd>monthly_sales_2024.xlsx: 12 sheets, 280 orders, 4 regions, 5 products.</dd>
+<dt>Result</dt><dd>Region × Month table with totals, a By product table, and the stacked All orders sheet so every number can be filtered back to its rows. 280 orders, $70,984.00; report and source agree for all 12 months, <b>OK</b>.</dd>
+</dl>
+<figure><img src="img/f-checksum.png" alt="Checksum sheet for the monthly sales report" loading="lazy" width="1200" height="900"><figcaption>Checksum sheet: rows and amount per month, source vs report.</figcaption></figure>
+<div class="dl"><a href="samples/f-sales-report.xlsx" download>Result file</a><a class="sec" href="samples/f-input-monthly.zip" download>Input file</a></div>
+</section>
+
+<section class="case" id="g">
+<span class="tag">Case G</span><span class="tag">Receipts → Excel</span>
+<h2>Scanned receipts into an expense table</h2>
+<dl>
+<dt>Problem</dt><dd>Paper receipts need to become one expense table with every line item, with proof that nothing was skipped.</dd>
+<dt>Input</dt><dd>6 generated receipt images, slightly rotated like phone scans, 30 line items.</dd>
+<dt>Result</dt><dd>30 lines, $562.25. Each line is checked (quantity × unit price = line total) and each receipt is checked (sum of lines = printed TOTAL): all 6 receipts <b>OK</b>. Anything that does not add up is flagged CHECK for review.</dd>
+</dl>
+<figure><img src="img/g-checksum.png" alt="Checksum sheet for the receipt table" loading="lazy" width="1200" height="900"><figcaption>Checksum sheet: lines, sum of lines and printed TOTAL per receipt.</figcaption></figure>
+<div class="dl"><a href="samples/g-receipts.xlsx" download>Result file</a><a class="sec" href="samples/g-input-receipts.zip" download>Input images</a></div>
+</section>
 </section>
 
 <section id="order" class="note">
