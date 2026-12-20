@@ -1,2 +1,10 @@
-# data-portfolio
-PDF·엑셀·데이터 정리 / Korean subtitles: 공개 데이터로 만든 before/after 작업 사례 4건과 결과 파일
+# PDF·엑셀·데이터 정리 / Korean subtitles
+
+공개 데이터로 만든 before/after 작업 사례 4건입니다: https://geunwooh.github.io/data-portfolio/
+
+- A. PDF 표 → 엑셀 + 검산 시트 (국가데이터처 2024 인구주택총조사 보도자료)
+- B. 양식이 다른 CSV 3개 취합 (World Bank 인구 데이터, CC BY 4.0)
+- C. 공개 웹 목록 → 엑셀 리포트 (books.toscrape.com)
+- D. 31초 영어 영상 → 한국어 SRT (VOA Learning English, public domain)
+
+결과 파일은 `samples/`에 있습니다.
