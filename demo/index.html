@@ -65,9 +65,10 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 <h2>1. PDF 고르기</h2>
 <label id="drop" for="file"><b>여기에 PDF를 끌어다 놓거나 눌러서 고르세요</b><span>Drop a PDF here or click to choose</span></label>
 <input id="file" type="file" accept="application/pdf,.pdf">
-<div class="row"><span class="small">예제로 해 보기:</span>
-<button type="button" data-example="examples/census-2024-tables.pdf">인구주택총조사 표 (2쪽)</button>
+<div class="row"><span class="small">내 파일 없이 한 번에 결과 보기:</span>
+<button type="button" class="main" data-example="examples/census-2024-tables.pdf">공개 예제로 바로 변환 (인구주택총조사 표, 2쪽)</button>
 <button type="button" data-example="examples/hard-cases.pdf">어려운 경우 (앞자리 0, 줄바꿈, 괄호 음수)</button></div>
+<p class="small">예제는 저장소의 공개 PDF(<a href="https://github.com/GeunwooH/pdf2xlsx-checksum/tree/main/examples">examples</a>)입니다. 누르면 변환까지 이어서 하고 아래에 검산 결과를 보여 줍니다.</p>
 </section>
 
 <section class="card">
@@ -106,6 +107,6 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 </section>
 <footer>Pyodide is loaded from cdn.jsdelivr.net (official Pyodide CDN); the Python wheels and the converter are served from this site. Source: <a href="https://github.com/GeunwooH/data-portfolio/tree/main/demo">data-portfolio/demo</a>.</footer>
 </main></div>
-<script src="app.js?v=0.1.7-4"></script>
+<script src="app.js?v=0.1.7-5"></script>
 </body>
 </html>

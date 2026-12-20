@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const VERSION = new URL(document.currentScript.src).searchParams.get("v") || "";
 const worker = new Worker(`worker.js?v=${VERSION}`, { type: "module" });
-const state = { name: "", pages: 0, bootStart: performance.now(), engineReady: false, url: null };
+const state = { name: "", pages: 0, bootStart: performance.now(), engineReady: false, url: null, autoConvert: false, fromExample: false };
 
 const say = (text, isError = false) => {
   $("status").textContent = text;
@@ -22,7 +22,11 @@ worker.onmessage = (e) => {
     state.pages = m.pages;
     $("fileinfo").textContent = `${state.name}: ${m.pages}쪽`;
     $("go").disabled = false;
-    say("쪽을 고른 뒤(비우면 전체) 변환을 누르세요.");
+    if (state.autoConvert) {
+      state.autoConvert = false;
+      $("pages").value = "";
+      $("go").click();
+    } else say("쪽을 고른 뒤(비우면 전체) 변환을 누르세요.");
   }
   if (m.type === "done") showResult(m);
   if (m.type === "error") {
@@ -40,8 +44,10 @@ worker.onerror = (e) => {
 };
 worker.postMessage({ type: "boot" });
 
-async function useFile(name, buffer) {
+async function useFile(name, buffer, autoConvert = false) {
   state.name = name;
+  state.autoConvert = autoConvert;
+  state.fromExample = autoConvert;
   state.pages = 0;
   $("go").disabled = true;
   $("result").hidden = true;
@@ -68,7 +74,8 @@ drop.addEventListener("drop", async (e) => {
 for (const b of document.querySelectorAll("[data-example]")) {
   b.addEventListener("click", async () => {
     const url = b.dataset.example;
-    useFile(url.split("/").pop(), await (await fetch(url)).arrayBuffer());
+    say("예제 PDF를 불러와 바로 변환합니다…");
+    useFile(url.split("/").pop(), await (await fetch(url)).arrayBuffer(), true);
   });
 }
 
@@ -118,6 +125,7 @@ function showResult(m) {
       .join("");
   }
   $("result").hidden = false;
+  if (state.fromExample) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   $("go").disabled = false;
   say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요.");
   window.demoLast = { seconds: m.seconds, result: r, bytes: m.bytes };
