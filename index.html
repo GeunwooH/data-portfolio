@@ -70,7 +70,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 </div>
 <figure><img src="img/a-output2.png" alt="엑셀 결과: T04_p14 시트, 머리글과 첫 행" loading="lazy"><figcaption><span class="lbl">결과</span> · T04_p14 시트: 위 PDF 표가 숫자 칸으로 옮겨진 모습</figcaption></figure>
 <div class="dl"><a href="samples/a-census-p12-20.xlsx" download>결과 엑셀 받기 (a-census-p12-20.xlsx)</a></div>
-<p>이 사례를 만들면서 검산이 OK인데 연도 열이 빠져 있던 문제를 찾아 고쳤습니다: <a href="checksum-ok-but-column-missing.html">검산이 OK인데 열이 빠졌다</a></p>
+<p>이 사례를 만들면서 검산이 OK인데 연도 열이 빠져 있던 문제를 찾아 고쳤습니다: <a href="checksum-ok-but-column-missing.html">검산이 OK인데 열이 빠졌다</a>. 검산 시트가 무엇을 잡고 무엇을 못 잡는지는 <a href="why-checksum-sheet.html">PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</a>에 정리했습니다.</p>
 <ul class="lim"><li>스캔한 PDF(글자 층이 없는 이미지)는 OCR을 쓰므로 자동 검산이 되지 않습니다. 이 경우 합계 행을 사람이 원본과 대조합니다.</li><li>표 제목 상자가 따로 작은 시트(T01~T03)로 잡혔습니다. 납품할 때는 이런 시트를 정리해서 드립니다.</li><li>T04_p14처럼 세로로 한 글자씩 쓴 묶음 제목(국·적, 규·모, 연·령)은 숫자 없는 행에 한 글자씩 남습니다. 숫자는 모두 맞지만, 납품할 때는 이런 제목 칸을 손으로 정리합니다.</li></ul>
 </section>
 
@@ -197,6 +197,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <p>Outside Korea: the same service is on Contra (<a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">PDF tables to clean Excel with a checksum sheet</a>, from $10). A free <a href="https://contra.com/products/edGjZYay-excel-checksum-sheet-template-3-sample-files">checksum sheet template with the E·F·G sample files</a> is also there.</p>
 <p>Do it yourself: the PDF-to-Excel script with the checksum sheet is open source (MIT) at <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a>, with its tested accuracy and scan limits written down.</p>
 <p>직접 돌려 보고 싶다면 PDF 표를 검산 시트와 함께 엑셀로 옮기는 스크립트를 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">GitHub(pdf2xlsx-checksum)</a>에 MIT 라이선스로 공개했습니다. 시험한 정확도와 스캔본의 한계도 함께 적어 두었습니다. CSV·엑셀 취합에 쓸 수 있는 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/raw/main/templates/checksum-template-ko.xlsx">빈 검산 템플릿(엑셀)</a>도 무료로 받을 수 있습니다.</p>
+<p>Used for / 쓴 곳: 위 사례 A(인구주택총조사 표 7개, 숫자 902개 일치)의 변환과 검산을 이 도구로 했습니다.</p>
 <p>크몽 판매자 페이지(<a href="https://kmong.com/@100%ED%98%B8">kmong.com/@100호</a>)의 메시지로 샘플 1~2쪽과 원하는 양식을 보내 주시면, 결제 전에 범위·가격·일정을 먼저 안내합니다. 개인정보가 담긴 원본은 마스킹한 샘플만 받습니다.</p>
 </section>
 </main>
