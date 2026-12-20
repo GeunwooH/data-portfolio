@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js", { type: "module" });
+const VERSION = new URL(document.currentScript.src).searchParams.get("v") || "";
+const worker = new Worker(`worker.js?v=${VERSION}`, { type: "module" });
 const state = { name: "", pages: 0, bootStart: performance.now(), engineReady: false, url: null };
 
 const say = (text, isError = false) => {

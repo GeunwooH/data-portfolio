@@ -18,7 +18,7 @@ async function boot() {
   await py.loadPackage(["numpy", "pillow", "cryptography", "charset-normalizer"]);
   await py.loadPackage(WHEELS.map((w) => new URL(w, self.location.href).href));
   for (const name of ["pdf2xlsx.py", "run.py"]) {
-    const src = await (await fetch(name, { cache: "no-cache" })).text();
+    const src = await (await fetch(name + self.location.search)).text();
     py.FS.writeFile("/home/pyodide/" + name, src);
   }
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide'); import run");
