@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검산이 OK인데 열이 빠졌다: PDF 표 변환에서 숫자 검산이 못 잡는 것</title>
+<meta name="description" content="PDF 표를 엑셀로 옮기고 숫자 개수·합계를 원문과 대조했는데 모두 일치했다. 그런데 연도 열이 통째로 빠져 있었다. 원인, 고친 방법, 검산 시트의 한계를 공개 자료로 정리했다.">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#1d2228;line-height:1.75;background:#f7f8fa}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 48px}
+a{color:#1f6f43}
+h1{font-size:clamp(22px,4.5vw,30px);line-height:1.35;margin:0 0 6px}
+h2{font-size:20px;margin:32px 0 8px}
+.meta{color:#5b6470;font-size:14px;margin-bottom:22px}
+figure{margin:18px 0}figure img{width:100%;height:auto;border:1px solid #e3e6ea;border-radius:6px;display:block;background:#fff}
+figcaption{font-size:13px;color:#5b6470;margin-top:6px}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:14px}
+.box{background:#fff;border:1px solid #e3e6ea;border-left:4px solid #1f6f43;border-radius:6px;padding:12px 16px}
+hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
+</style>
+</head>
+<body><div class="wrap">
+<p><a href="./">← 작업 사례로 돌아가기 / Back to the portfolio</a></p>
+<h1>검산이 OK인데 열이 빠졌다</h1>
+<div class="meta">PDF 표 변환에서 숫자 검산이 못 잡는 것 · 2026-12-21 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a></div>
+
+<p>PDF 표를 엑셀로 옮길 때마다 <b>검산</b> 시트를 함께 만듭니다. 표마다 엑셀로 옮긴 숫자의 개수와 합계를 PDF 원문에서 직접 읽은 숫자와 나란히 적고, 하나라도 다르면 <code>확인 필요</code>로 표시합니다. 숫자 하나가 빠지거나 바뀌면 바로 드러나는 방식이라 꽤 믿고 썼습니다.</p>
+
+<p>그런데 국가데이터처 「2024년 인구주택총조사 결과」 보도자료의 〈표 1〉을 옮겼을 때, 검산은 <b>182개 중 182개 일치, OK</b>였는데 결과 시트에 연도 열(1949년~2024년)이 통째로 없었습니다. 어느 행이 어느 해인지 알 수 없는 표가 "검산 통과" 표시를 달고 나온 셈입니다.</p>
+
+<figure><img src="img/post-open-border-before.png" alt="v0.1.0 결과: 검산은 182/182 OK인데 첫 열에 연도가 없다" loading="lazy"><figcaption>고치기 전: 검산은 OK, 연도 열은 없음</figcaption></figure>
+
+<h2>왜 검산이 못 잡았나</h2>
+<p>원인은 표의 왼쪽 바깥 테두리였습니다. 이 보도자료의 표는 가로선은 왼쪽 끝까지 그어져 있지만, 맨 왼쪽 세로 테두리는 없습니다. 괘선으로 표를 찾는 방식(pdfplumber의 lines 전략)은 세로선이 있는 곳까지만 표로 잡기 때문에, 연도 열은 "표 밖"이 됐습니다.</p>
+<p>검산도 같은 표 상자 안의 숫자만 원문과 비교합니다. 표 상자가 연도 열을 빼고 잡혔으니, 원문 쪽 숫자에서도 연도 열은 빠져 있었고 양쪽이 똑같이 182개였습니다. <b>검산은 "찾아낸 표 안에서 숫자가 빠지거나 바뀌지 않았다"는 것만 보증하고, 표를 제대로 찾았는지는 보증하지 않습니다.</b></p>
+
+<h2>어떻게 고쳤나</h2>
+<p>가로선이 표 상자보다 왼쪽(또는 오른쪽)으로 12pt 이상 더 뻗어 있으면, 그 끝까지 표 상자를 넓힙니다. 처음에는 모든 표에 적용했다가, 같은 보도자료 12쪽의 작은 상자들이 쪼개지면서 검산이 2개 깨졌습니다. 그래서 행·열 경계가 4개 이상인 표에만 적용하도록 좁혔고, 견적서 2건과 84쪽 감사보고서에서는 표 시트의 셀 값이 하나도 달라지지 않고, 스캔본 정확도도 그대로인 것을 확인했습니다.</p>
+
+<figure><img src="img/post-open-border-after.png" alt="v0.1.6 결과: 검산 206/206 OK, 첫 열에 연도가 있다" loading="lazy"><figcaption>고친 뒤: 연도 열과 오른쪽 인구밀도 열이 들어오고, 숫자 206개가 모두 일치</figcaption></figure>
+
+<p>같은 수정으로 오른쪽 끝의 인구밀도 열도 살아났습니다. 〈표 2〉도 323개에서 351개로 늘었습니다. 고치는 김에 한 칸에 세로로 쌓여 있던 행 제목(0~9세, 10~19세 …, 남자/여자/성비)도 각자 숫자 행에 들어가게 했습니다.</p>
+
+<h2>그래서 검산 시트를 어떻게 믿어야 하나</h2>
+<div class="box">
+<p><b>OK가 보증하는 것</b>: 찾아낸 표 안의 숫자가 하나도 빠지거나 바뀌지 않았다.</p>
+<p><b>OK가 보증하지 않는 것</b>: 표 밖으로 밀려난 열, 셀 위치(열이 한 칸 밀렸는지), 스캔본의 숫자(원문 텍스트가 없어서 항상 <code>확인 필요</code>).</p>
+<p>그래서 납품할 때는 검산 시트 외에 <b>행 제목 열이 있는지</b>와 <b>열별 합계가 원본의 합계 행과 맞는지</b>를 사람이 한 번 더 봅니다.</p>
+</div>
+
+<p>도구와 시험 기록(정확도, 스캔본 91.5~96.6%, 알려진 한계)은 모두 공개해 두었습니다: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a> (MIT). 직접 돌리기 번거롭거나 스캔본이라 검수가 필요하면 <a href="./#order">주문 방법</a>을 보세요.</p>
+
+<hr>
+
+<h1>The checksum said OK. A column was missing.</h1>
+<p>Every PDF-to-Excel conversion I do ships with a checksum sheet: for each table it compares the count and sum of the numbers in Excel with the numbers read straight from the PDF. On Table 1 of Statistics Korea's 2024 census press release it said <b>182 of 182, OK</b>, yet the year column (1949-2024) was gone.</p>
+<p><b>Why:</b> the table has horizontal rules that run to the left edge but no left vertical border. Ruled-table detection stops at the last vertical line, so the year column fell outside the table box. The checksum compares numbers inside that same box, so both sides were missing the same column and still matched.</p>
+<p><b>Fix:</b> when horizontal rules extend at least 12 pt beyond the box, widen the box to where they end (only for tables with 4+ row and column edges; applying it to every table split small boxes on another page and broke two checks). On the other samples (two quotes, an 84-page audit report) every table cell stayed the same, and scan accuracy did not change. Table 1 now has 206 numbers, all matched, with the year and density columns.</p>
+<p><b>What OK means:</b> nothing was lost or changed inside the detected table. It does not prove the table was found completely, that values sit in the right cells, or anything about scans. Check row-label columns and column totals against the PDF.</p>
+<p>Tool and test notes: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a> (MIT). Want it done and checked for you? <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Hire me on Contra</a>.</p>
+</div></body>
+</html>
