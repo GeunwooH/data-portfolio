@@ -1,0 +1,44 @@
+{
+  "columns": {
+    "국가": [
+      "Country Name",
+      "국가명",
+      "country"
+    ],
+    "국가코드": [
+      "Country Code",
+      "코드",
+      "iso3"
+    ],
+    "연도": [
+      "Year",
+      "year"
+    ],
+    "인구": [
+      "Value",
+      "인구(명)",
+      "population"
+    ]
+  },
+  "types": {
+    "연도": "text",
+    "인구": "number"
+  },
+  "required": [
+    "국가코드",
+    "연도",
+    "인구"
+  ],
+  "dedupe_on": [
+    "국가코드",
+    "연도"
+  ],
+  "group_by": [
+    [
+      "연도"
+    ]
+  ],
+  "sum": [
+    "인구"
+  ]
+}

@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""xlmerge-checksum: 여러 엑셀·CSV 파일을 한 통합 문서로 합치고 검산 시트를 붙인다.
+
+사용법:
+  xlmerge OUT.xlsx IN1.csv IN2.xlsx 폴더/ ... [--rules rules.json] [--dedupe-on 열1,열2] [--no-dedupe]
+
+- CSV 인코딩(UTF-8, CP949)과 구분자(쉼표, 탭, 세미콜론, 세로줄)를 파일마다 알아낸다.
+- rules.json의 columns로 서로 다른 열 이름을 한 이름으로 맞춘다.
+- 같은 행(기본: 모든 열 값이 같음)은 처음 나온 것만 남기고 '중복' 시트로 옮긴다.
+- '검산' 시트: 원본별 읽은 행·중복 제거 행·남은 행, 숫자 열마다 원본 합계·중복 합계·취합 합계,
+  그리고 저장할 취합 시트를 다시 읽어 센 값과 맞는지(OK/불일치)를 적는다.
+"""
+import argparse
+import csv
+import datetime as dt
+import io
+import json
+import re
+import sys
+from collections import OrderedDict
+from decimal import Decimal
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill
+
+__version__ = "0.1.0"
+
+ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
+DELIMITERS = (",", "\t", ";", "|")
+CSV_SUFFIXES = (".csv", ".tsv", ".txt")
+XLSX_SUFFIXES = (".xlsx", ".xlsm")
+RULE_KEYS = {"columns", "types", "required", "dedupe_on", "sum", "group_by"}
+
+BOLD = Font(bold=True)
+HEAD_FILL = PatternFill("solid", fgColor="DDEBF7")
+ERR_FILL = PatternFill("solid", fgColor="FFE0E0")
+BAD_FILL = PatternFill("solid", fgColor="FF9999")
+OK_FILL = PatternFill("solid", fgColor="D9F2D9")
+
+SRC_COL, LINE_COL, NOTE_COL = "원본 파일", "원본 행", "확인 필요"
+
+
+class InputError(Exception):
+    pass
+
+
+NUM_RE = re.compile(r"^\(?[-△▲+]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?\)?(원|개|명|건|%)?$")
+
+
+def to_number(v):
+    if v is None or v == "":
+        return None, None
+    if isinstance(v, bool):
+        return None, f"숫자 아님: {v!r}"
+    if isinstance(v, (int, float)):
+        return v, None
+    s = str(v).strip().replace(" ", "")
+    if not s or not any(ch.isdigit() for ch in s) or not NUM_RE.match(s):
+        return None, f"숫자 아님: {v!r}"
+    neg = s.startswith(("(", "-", "△", "▲"))
+    d = Decimal(re.sub(r"[()\-△▲+,원개명건%]", "", s))
+    d = -d if neg else d
+    return (int(d) if d == d.to_integral_value() else float(d)), None
+
+
+def looks_like_code(v):
+    return isinstance(v, str) and len(v.strip()) > 1 and v.strip()[0] == "0" and v.strip()[1].isdigit()
+
+
+DATE_FORMATS = ("%Y-%m-%d", "%Y.%m.%d", "%Y/%m/%d", "%Y%m%d", "%y-%m-%d", "%y.%m.%d",
+                "%m/%d/%Y", "%Y-%m-%d %H:%M:%S", "%Y.%m.%d %H:%M")
+
+
+def to_date(v):
+    if v is None or v == "":
+        return None, None
+    if isinstance(v, dt.datetime):
+        return v.date(), None
+    if isinstance(v, dt.date):
+        return v, None
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 20000 < v < 80000:  # 엑셀 일련번호
+        return dt.date(1899, 12, 30) + dt.timedelta(days=int(v)), None
+    s = re.sub(r"\s*\(.\)$", "", str(v).strip()).rstrip(".")
+    s = re.sub(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일", r"\1-\2-\3", s)
+    for f in DATE_FORMATS:
+        try:
+            return dt.datetime.strptime(s, f).date(), None
+        except ValueError:
+            pass
+    return None, f"날짜 아님: {v!r}"
+
+
+def norm_key(s):
+    return re.sub(r"[\s_\-()/.]", "", str(s or "")).lower()
+
+
+def is_blank(row):
+    return all(v is None or (isinstance(v, str) and v.strip() == "") for v in row)
+
+
+def decode(raw, name):
+    for enc, label in ENCODINGS:
+        try:
+            return raw.decode(enc), label
+        except UnicodeDecodeError:
+            continue
+    raise InputError(f"{name}: 글자 인코딩을 읽지 못했습니다 (UTF-8, CP949만 지원)")
+
+
+def sniff_delimiter(line):
+    counts = {d: line.count(d) for d in DELIMITERS}
+    best = max(counts, key=counts.get)
+    return best if counts[best] else ","
+
+
+def clean_header(header):
+    out = []
+    for i, h in enumerate(header, start=1):
+        h = "" if h is None else str(h).strip()
+        out.append(h or f"열{i}")
+    return out
+
+
+def read_file(path):
+    p = Path(path)
+    suffix = p.suffix.lower()
+    if not p.is_file():
+        raise InputError(f"{p}: 파일이 없습니다")
+    if suffix in XLSX_SUFFIXES:
+        try:
+            wb = load_workbook(p, data_only=True, read_only=True)
+        except Exception as e:  # openpyxl raises many unrelated exception types on corrupt files
+            raise InputError(f"{p.name}: 엑셀 파일로 열지 못했습니다 ({type(e).__name__})") from e
+        sources = []
+        for ws in wb.worksheets:
+            rows = [(i, list(r)) for i, r in enumerate(ws.iter_rows(values_only=True), start=1) if r and not is_blank(r)]
+            if rows:
+                sources.append((f"{p.name}:{ws.title}", "xlsx", clean_header(rows[0][1]), rows[1:]))
+        wb.close()
+        return sources
+    if suffix not in CSV_SUFFIXES:
+        raise InputError(f"{p.name}: 지원하지 않는 형식입니다 (.csv .tsv .txt .xlsx .xlsm)")
+    text, enc = decode(p.read_bytes(), p.name)
+    first = next((ln for ln in text.splitlines() if ln.strip()), "")
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=sniff_delimiter(first))
+    header, body, start = None, [], 1
+    for row in reader:
+        line, start = start, reader.line_num + 1
+        if is_blank(row):
+            continue
+        if header is None:
+            header = clean_header(row)
+        else:
+            body.append((line, row))
+    return [(p.name, enc, header, body)] if header else []
+
+
+def expand_inputs(inputs, out):
+    files = []
+    out_resolved = Path(out).resolve()
+    for item in inputs:
+        p = Path(item)
+        if p.is_dir():
+            kids = sorted(k for k in p.iterdir() if k.suffix.lower() in CSV_SUFFIXES + XLSX_SUFFIXES
+                          and not k.name.startswith(("~$", ".")))
+            files.extend(k for k in kids if k.resolve() != out_resolved)
+        else:
+            files.append(p)
+    if not files:
+        raise InputError("합칠 파일이 없습니다")
+    return files
+
+
+def load_rules(rules):
+    if rules is None:
+        return {}
+    if isinstance(rules, (str, Path)):
+        try:
+            rules = json.loads(Path(rules).read_text(encoding="utf-8-sig"))
+        except json.JSONDecodeError as e:
+            raise InputError(f"규칙 파일이 올바른 JSON이 아닙니다: {e}") from e
+    if not isinstance(rules, dict):
+        raise InputError("규칙은 JSON 객체여야 합니다")
+    unknown = set(rules) - RULE_KEYS
+    if unknown:
+        raise InputError(f"규칙에 모르는 키가 있습니다: {', '.join(sorted(unknown))}")
+    for k, v in rules.get("types", {}).items():
+        if v not in ("number", "date", "text"):
+            raise InputError(f"types.{k}: number, date, text 중 하나여야 합니다")
+    return rules
+
+
+def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
+    rules = load_rules(rules)
+    files = expand_inputs(inputs, out)
+
+    alias, columns = {}, []
+    for canon, aliases in rules.get("columns", {}).items():
+        columns.append(canon)
+        for a in [canon, *aliases]:
+            alias[norm_key(a)] = canon
+    fixed_columns = bool(columns)
+
+    sources, records, unmapped = OrderedDict(), [], OrderedDict()
+    for f in files:
+        for name, enc, header, body in read_file(f):
+            mapping = []
+            for h in header:
+                canon = alias.get(norm_key(h))
+                if canon is None and not fixed_columns:
+                    canon = h
+                    alias[norm_key(h)] = h
+                    columns.append(h)
+                if canon is None:
+                    unmapped.setdefault(name, []).append(h)
+                mapping.append(canon)
+            sources[name] = {"encoding": enc, "rows": 0}
+            for line, row in body:
+                rec = {}
+                for canon, v in zip(mapping, row):
+                    if canon is None:
+                        continue
+                    v = v.strip() if isinstance(v, str) else v
+                    if rec.get(canon) in (None, ""):
+                        rec[canon] = v
+                records.append({"src": name, "line": line, "values": rec, "notes": []})
+                sources[name]["rows"] += 1
+
+    types = dict(rules.get("types", {}))
+    for c in columns:
+        if c in types:
+            continue
+        vals = [r["values"].get(c) for r in records if r["values"].get(c) not in (None, "")]
+        if vals and all(to_number(v)[1] is None and not looks_like_code(v) for v in vals):
+            types[c] = "number"
+    missing = [c for c in (rules.get("sum") or []) if c not in columns]
+    if missing:
+        raise InputError(f"sum에 적은 열이 없습니다: {', '.join(missing)}")
+    sums = list(rules["sum"]) if rules.get("sum") else [c for c in columns if types.get(c) == "number"]
+    required = rules.get("required", [])
+
+    for r in records:
+        vals = r["values"]
+        for c in columns:
+            t = types.get(c)
+            if t not in ("number", "date"):
+                continue
+            conv, err = (to_number if t == "number" else to_date)(vals.get(c))
+            if err:
+                r["notes"].append(f"{c} {err}")
+            else:
+                vals[c] = conv
+        for c in required:
+            if vals.get(c) in (None, ""):
+                r["notes"].append(f"{c} 빈 값")
+
+    key_cols = dedupe_on or rules.get("dedupe_on") or columns
+    bad_keys = [c for c in key_cols if c not in columns]
+    if bad_keys:
+        raise InputError(f"중복 기준 열이 없습니다: {', '.join(bad_keys)}")
+    seen, kept, dups = {}, [], []
+    for r in records:
+        key = tuple(_key(r["values"].get(c)) for c in key_cols)
+        if dedupe and key in seen:
+            r["first"] = seen[key]
+            dups.append(r)
+        else:
+            seen.setdefault(key, r)
+            kept.append(r)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "취합"
+    _write_table(ws, columns + [SRC_COL, LINE_COL, NOTE_COL],
+                 ([r["values"].get(c) for c in columns] + [r["src"], r["line"], "; ".join(r["notes"])] for r in kept))
+    for i, r in enumerate(kept, start=2):
+        if r["notes"]:
+            for cell in ws[i]:
+                cell.fill = ERR_FILL
+    _formats(ws, columns, types)
+
+    report = _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe)
+
+    ds = wb.create_sheet("중복")
+    _write_table(ds, columns + [SRC_COL, LINE_COL, "남긴 행의 원본", "남긴 행 번호"],
+                 ([r["values"].get(c) for c in columns] + [r["src"], r["line"], r["first"]["src"], r["first"]["line"]]
+                  for r in dups))
+    _formats(ds, columns, types)
+
+    for gb in rules.get("group_by", []):
+        gb = [gb] if isinstance(gb, str) else list(gb)
+        bad = [c for c in gb if c not in columns]
+        if bad:
+            raise InputError(f"group_by 열이 없습니다: {', '.join(bad)}")
+        agg = OrderedDict()
+        for r in sorted(kept, key=lambda r: tuple(str(r["values"].get(c) or "") for c in gb)):
+            a = agg.setdefault(tuple(r["values"].get(c) for c in gb), {"n": 0, **{s: Decimal(0) for s in sums}})
+            a["n"] += 1
+            for s in sums:
+                if _is_num(r["values"].get(s)):
+                    a[s] += Decimal(str(r["values"][s]))
+        gs = wb.create_sheet(("요약_" + "_".join(gb))[:31])
+        _write_table(gs, gb + ["건수"] + sums, (list(k) + [a["n"]] + [_plain(a[s]) for s in sums] for k, a in agg.items()))
+        _formats(gs, gb, types)
+        _number_cols(gs, range(len(gb) + 1, len(gb) + 2 + len(sums)))
+
+    for sheet in wb.worksheets:
+        _autowidth(sheet)
+    wb.save(out)
+    return report
+
+
+def _key(v):
+    if isinstance(v, str):
+        return v.strip()
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    return v
+
+
+def _is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _plain(d):
+    return int(d) if d == d.to_integral_value() else float(d)
+
+
+def _total(rows, col):
+    return sum((Decimal(str(r["values"][col])) for r in rows if _is_num(r["values"].get(col))), Decimal(0))
+
+
+def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe):
+    cs = wb.create_sheet("검산", 1)
+    head = ["원본", "인코딩", "읽은 행", "중복 제거 행", "취합 행", "확인 필요 행"]
+    for s in sums:
+        head += [f"{s} 원본 합계", f"{s} 중복 합계", f"{s} 취합 합계"]
+    per_source = []
+    for name, info in sources.items():
+        src_all = [r for r in records if r["src"] == name]
+        src_dup = [r for r in dups if r["src"] == name]
+        src_kept = [r for r in kept if r["src"] == name]
+        row = [name, info["encoding"], len(src_all), len(src_dup), len(src_kept), sum(1 for r in src_kept if r["notes"])]
+        for s in sums:
+            row += [_plain(_total(src_all, s)), _plain(_total(src_dup, s)), _plain(_total(src_kept, s))]
+        per_source.append(row)
+    total_row = ["합계", "", len(records), len(dups), len(kept), sum(1 for r in kept if r["notes"])]
+    for s in sums:
+        total_row += [_plain(_total(records, s)), _plain(_total(dups, s)), _plain(_total(kept, s))]
+    _write_table(cs, head, per_source + [total_row])
+    for cell in cs[cs.max_row]:
+        cell.font = BOLD
+    _number_cols(cs, range(3, len(head) + 1))
+
+    # 저장할 취합 시트를 다시 읽어 세어 본다: 원본 - 중복 = 취합 시트
+    sheet_rows = list(ws.iter_rows(min_row=2, values_only=True))
+    checks = [("행 수", len(records) - len(dups), len(sheet_rows))]
+    for s in sums:
+        idx = columns.index(s)
+        readback = sum((Decimal(str(v[idx])) for v in sheet_rows if _is_num(v[idx])), Decimal(0))
+        checks.append((f"{s} 합계", _plain(_total(records, s) - _total(dups, s)), _plain(readback)))
+    cs.append([])
+    start = cs.max_row + 1
+    cs.append(["검산 항목", "원본 - 중복", "취합 시트에서 다시 센 값", "결과"])
+    for c in cs[start]:
+        c.font, c.fill = BOLD, HEAD_FILL
+    results = []
+    for label, expect, got in checks:
+        ok = expect == got
+        results.append({"item": label, "expected": expect, "sheet": got, "ok": ok})
+        cs.append([label, expect, got, "OK" if ok else "불일치"])
+        cs.cell(cs.max_row, 4).fill = OK_FILL if ok else BAD_FILL
+        for col in (2, 3):
+            cs.cell(cs.max_row, col).number_format = "#,##0.########"
+    cs.append([])
+    cs.append(["중복 기준", ", ".join(key_cols) if dedupe else "중복 제거 안 함"])
+    for name, hs in unmapped.items():
+        cs.append(["매핑 안 된 열", name, ", ".join(hs)])
+    cs.freeze_panes = "A2"
+
+    return {
+        "rows_in": len(records), "duplicates": len(dups), "rows_out": len(kept),
+        "needs_check": sum(1 for r in kept if r["notes"]),
+        "sources": [{"name": r[0], "encoding": r[1], "rows": r[2], "duplicates": r[3], "kept": r[4]} for r in per_source],
+        "sums": {s: {"before": _plain(_total(records, s)), "duplicates": _plain(_total(dups, s)),
+                     "after": _plain(_total(kept, s))} for s in sums},
+        "checks": results, "check_ok": sum(r["ok"] for r in results), "check_total": len(results),
+        "unmapped": {k: v for k, v in unmapped.items()},
+    }
+
+
+def _write_table(ws, head, rows):
+    ws.append(head)
+    for c in ws[1]:
+        c.font, c.fill = BOLD, HEAD_FILL
+    for row in rows:
+        ws.append(row)
+    ws.freeze_panes = "A2"
+    if ws.max_row > 1:
+        ws.auto_filter.ref = ws.dimensions
+
+
+def _formats(ws, columns, types):
+    for i, c in enumerate(columns, start=1):
+        fmt = {"number": "#,##0.########", "date": "yyyy-mm-dd"}.get(types.get(c))
+        if fmt:
+            for (cell,) in ws.iter_rows(min_row=2, min_col=i, max_col=i):
+                cell.number_format = fmt
+
+
+def _number_cols(ws, cols):
+    for i in cols:
+        for (cell,) in ws.iter_rows(min_row=2, min_col=i, max_col=i):
+            if _is_num(cell.value):
+                cell.number_format = "#,##0.########"
+
+
+def _autowidth(ws):
+    for col in ws.columns:
+        w = max((len(str(c.value)) for c in col if c.value is not None), default=4)
+        ws.column_dimensions[col[0].column_letter].width = min(max(8, w * 1.4 + 2), 48)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="xlmerge", description="여러 엑셀·CSV를 하나로 합치고 검산 시트를 붙입니다.")
+    ap.add_argument("out", help="만들 엑셀 파일 (.xlsx)")
+    ap.add_argument("inputs", nargs="+", help="합칠 .csv/.tsv/.txt/.xlsx 파일 또는 폴더")
+    ap.add_argument("--rules", help="열 이름 맞춤·형식·중복 기준을 적은 JSON 파일")
+    ap.add_argument("--dedupe-on", help="중복을 판단할 열 (쉼표로 구분). 기본은 모든 열")
+    ap.add_argument("--no-dedupe", action="store_true", help="중복 행을 지우지 않음")
+    ap.add_argument("--json", action="store_true", help="검산 결과를 JSON으로 출력")
+    ap.add_argument("--version", action="version", version=f"xlmerge-checksum {__version__}")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    a = ap.parse_args(argv)
+    if not a.out.lower().endswith(".xlsx"):
+        ap.error("OUT은 .xlsx 파일이어야 합니다")
+    try:
+        rep = merge(a.inputs, a.out, rules=a.rules,
+                    dedupe_on=[c.strip() for c in a.dedupe_on.split(",")] if a.dedupe_on else None,
+                    dedupe=not a.no_dedupe)
+    except InputError as e:
+        print(f"xlmerge: 오류: {e}", file=sys.stderr)
+        return 2
+    if a.json:
+        print(json.dumps(rep, ensure_ascii=False, default=str))
+    else:
+        print(f"{a.out}: rows_in={rep['rows_in']} duplicates={rep['duplicates']} rows_out={rep['rows_out']} "
+              f"needs_check={rep['needs_check']} check_ok={rep['check_ok']}/{rep['check_total']}")
+        for s, v in rep["sums"].items():
+            print(f"  {s}: 원본 {v['before']:,} - 중복 {v['duplicates']:,} = 취합 {v['after']:,}")
+    return 0 if rep["check_ok"] == rep["check_total"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
