@@ -107,6 +107,7 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 <section class="card" id="en" lang="en">
 <h2>English</h2>
 <p>Drop a PDF, pick pages, and download an .xlsx with one sheet per table plus a <b>검산</b> (checksum) sheet that compares the numbers in Excel with the numbers in the PDF. <b>Your file never leaves this browser</b>: the converter runs in Python compiled to WebAssembly (Pyodide), nothing is uploaded, and the page has no analytics. Scanned PDFs need OCR, which the demo does not have; use the <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">command-line tool</a> with <code>--ocr force</code> for those.</p>
+<p><button type="button" data-example="examples/census-2024-tables.pdf">No PDF at hand? Convert the public sample in one click</button></p>
 </section>
 <footer>Pyodide is loaded from cdn.jsdelivr.net (official Pyodide CDN); the Python wheels and the converter are served from this site. Source: <a href="https://github.com/GeunwooH/data-portfolio/tree/main/demo">data-portfolio/demo</a>.</footer>
 </main></div>
