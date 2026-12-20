@@ -8,3 +8,5 @@
 - D. 31초 영어 영상 → 한국어 SRT (VOA Learning English, public domain)
 
 결과 파일은 `samples/`에 있습니다.
+
+사례 A에 쓴 PDF→엑셀 변환 도구는 MIT 라이선스로 공개했습니다: https://github.com/GeunwooH/pdf2xlsx-checksum (검산 시트, 시험한 정확도와 스캔본 한계, 빈 검산 템플릿 포함)
