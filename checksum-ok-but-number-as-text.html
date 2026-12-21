@@ -95,5 +95,6 @@ hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
 <p><b>Why the checksum missed it:</b> it counts numbers on both sides the same way, and neither side could read that value as a number. The hint was there: "numeric cells" (8) was lower than "numeric tokens" (15) for that table.</p>
 <p><b>Fix:</b> <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.8">v0.1.8</a> joins a space around a thousands comma and counts a split <code>1</code> <code>,850,582</code> as one number. Four other PDFs produce identical cells to v0.1.7; the browser demo now runs v0.1.8 and matches the CLI cell for cell.</p>
 <p><b>Takeaway:</b> besides OK, open any table where numeric cells are fewer than numeric tokens. Result file: <a href="./#i">case I</a>.</p>
+<p>Both OK-but-wrong cases and what OK does and does not prove, in one English article: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
 </div></body>
 </html>
