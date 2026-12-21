@@ -67,7 +67,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <header><div class="wrap">
 <h1>PDF 표 엑셀 변환·엑셀 CSV 합치기 작업 사례</h1>
 <p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 6건(A~D, H, I)은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
-<nav><a href="demo/"><b>바로 해 보기 / Try it</b></a><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="merge/">엑셀·CSV 합치기 해 보기</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#h">월별 CSV 12개 합치기</a><a href="#i">입찰 결과 PDF → 엑셀</a><a href="order/"><b>주문 안내</b></a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
+<nav><a href="demo/"><b>바로 해 보기 / Try it</b></a><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="merge/">엑셀·CSV 합치기 해 보기</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#h">월별 CSV 12개 합치기</a><a href="#i">입찰 결과 PDF → 엑셀</a><a href="#j">영어 영상 자막 미리보기</a><a href="order/"><b>주문 안내</b></a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
 </div></header>
 <div class="wrap"><main>
 <p class="note"><b>설치·가입 없이 바로 해 보기:</b> <a href="demo/">PDF를 끌어다 놓으면 표가 검산 시트와 함께 엑셀로 바뀝니다</a>. 변환은 브라우저 안에서만 돌아가고 파일은 어디에도 올라가지 않습니다. / <a href="demo/" lang="en">Try the PDF-to-Excel converter in your browser</a>, no install or signup, nothing uploaded.<br><a href="merge/">엑셀·CSV 여러 개를 끌어다 놓으면 한 파일로 합치고 원본별 행 수·합계 검산 시트를 붙여 줍니다</a>(CP949 한글 CSV 포함). / <a href="merge/" lang="en">Merge Excel/CSV files with a checksum sheet</a>, also in your browser.</p>
@@ -181,9 +181,27 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <ul class="lim"><li>공개본 엑셀은 대표자명과 사업자등록번호 뒷자리를 가렸습니다. 검산 값은 가리기 전 변환 결과입니다.</li><li>이 PDF에는 "1 ,850,582"처럼 쉼표 앞에 공백이 들어간 값이 있었습니다. v0.1.7에서는 이런 값 7칸이 글자로 남아, 이 사례를 만들면서 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.8">v0.1.8</a>에서 고쳤습니다. 지금은 복수예비가격 15개가 모두 숫자 칸입니다. 원인과 검산이 못 잡은 이유는 <a href="checksum-ok-but-number-as-text.html">검산이 OK인데 숫자가 글자로 남았다</a>에 정리했습니다.</li><li>표 제목 상자의 첫 칸(기초금액 1,855,909)은 머리글로 보고 글자로 둡니다. 납품할 때는 이런 요약 상자를 숫자로 정리합니다.</li></ul>
 </section>
 
+<section class="case" id="j">
+<span class="tag">사례 J</span><span class="tag">영어 영상 → 한국어 자막 미리보기</span>
+<h2>27초 영어 뉴스 영상에 한국어 자막 트랙 넣기</h2>
+<dl>
+<dt>문제</dt><dd>자막 파일만 받으면 영상에 어떻게 보이는지 바로 확인하기 어렵습니다. 문장이 자막 두 개에 걸쳐 끊기면 앞 자막만 읽어서는 뜻이 통하지 않습니다.</dd>
+<dt>입력</dt><dd>VOA Learning English 「At Thanksgiving, the Makings of a National Feast」(2011) 앞 26.9초 (<a href="https://commons.wikimedia.org/wiki/File:At_Thanksgiving,_the_Makings_of_a_National_Feast.webm">Wikimedia Commons</a>, 퍼블릭 도메인, 제작 VOA Learning English)</dd>
+<dt>결과</dt><dd>영어 자막 5개와 한국어 자막 5개, 그리고 두 자막을 끄고 켤 수 있는 트랙으로 넣은 MP4(영상·음성은 다시 압축하지 않음). 두 자막에 걸친 문장은 자막마다 따로 읽어도 뜻이 통하게 옮겼습니다(예: "필그림이라 불린 유럽 정착민들은 가을 수확을 기념했다" / "힘겨운 겨울을 보낸 뒤였다."). 자동 검사(겹침, 1초 미만·7초 초과 표시, 초당 12자·줄당 18자 초과, 3줄 이상)에서 문제 0건이었습니다.</dd>
+<dt>처리 시간</dt><dd>약 19초 (구간 자르기·받아쓰기·번역·검사). 사람 검수 시간은 빼고 잰 값입니다.</dd>
+</dl>
+<video controls preload="none" playsinline poster="img/j-poster.jpg" style="width:100%;max-width:640px;border-radius:8px">
+<source src="samples/j-thanksgiving-preview.mp4" type="video/mp4">
+<track kind="subtitles" src="samples/j-ko.vtt" srclang="ko" label="한국어" default>
+<track kind="subtitles" src="samples/j-en.vtt" srclang="en" label="English">
+</video>
+<div class="dl"><a href="samples/j-thanksgiving-preview.mp4" download>미리보기 MP4 받기 (한국어·영어 자막 트랙)</a><a class="sec" href="samples/j-ko.srt" download>한국어 자막 (ko.srt)</a><a class="sec" href="samples/j-en.srt" download>영어 자막 (en.srt)</a></div>
+<ul class="lim"><li>자막은 화면에 새기지 않은 트랙 방식입니다. 플레이어에서 자막을 켜야 보이며, 화면에 새긴 영상이 필요하면 주문 때 말씀해 주세요.</li><li>원본 30초 지점은 문장 중간이라, 문장이 끝나는 26.9초에서 잘랐습니다. 받아쓰기는 사람 한 명이 또렷하게 읽는 뉴스 음성에서만 확인했습니다.</li></ul>
+</section>
+
 <section id="en">
 <h2>English summary</h2>
-<p>Six before/after samples built only from public data (A-D, H, I). Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
+<p>Seven before/after samples built only from public data (A-D, H-J). Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
 <div class="tw"><table>
 <tr><th>Case</th><th>Input (public)</th><th>Output</th><th>Run time</th></tr>
 <tr><td><a href="#a">A. PDF table → Excel</a></td><td data-l="Input">Statistics Korea 2024 Census press release PDF, pages 12-20</td><td data-l="Output">7 tables in 7 sheets, merged cells kept, a check sheet that matches every table's numbers against the PDF text (902 of 902 numbers)</td><td data-l="Run time">19 s</td></tr>
@@ -191,6 +209,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <tr><td><a href="#c">C. Web table → Excel</a></td><td data-l="Input">books.toscrape.com, a public scraping-practice site, pages 1-3 (robots.txt checked, 1.5 s between pages)</td><td data-l="Output">60 rows, summary by star rating, a crawl log</td><td data-l="Run time">7.8 s</td></tr>
 <tr><td><a href="#h">H. 12 monthly CSVs → one workbook</a></td><td data-l="Input">Ministry of the Interior and Safety: monthly birth registrations by province, Dec 2025 - Nov 2026, 12 CP949 CSVs whose column names change every month</td><td data-l="Output">211 merged rows with source file and line, 12-month totals by province, a reconciliation sheet (4 of 4 checks OK; provinces add up to the national row in every month)</td><td data-l="Run time">0.4 s</td></tr>
 <tr><td><a href="#i">I. Bid-result PDF → Excel</a></td><td data-l="Input">A one-page public bid-result table (IBK Service, 2025 cleaning supplies)</td><td data-l="Output">3 sheets; 45 bidders with amounts as numbers and rates as percentages; 135 of 135 numbers matched. Names and IDs masked in the public file</td><td data-l="Run time">0.25 s</td></tr>
+<tr><td><a href="#j">J. English video → Korean subtitle tracks</a></td><td data-l="Input">26.9 s public-domain VOA Learning English clip (Thanksgiving, 2011)</td><td data-l="Output">5 English and 5 Korean cues, MP4 with switchable Korean and English subtitle tracks, 0 timing issues</td><td data-l="Run time">about 19 s</td></tr>
 <tr><td><a href="#d">D. English video → Korean SRT</a></td><td data-l="Input">31 s public-domain VOA Learning English clip</td><td data-l="Output">English SRT and Korean SRT (max 18 chars per line, 2 lines), 0 timing issues</td><td data-l="Run time">about 14 s</td></tr>
 </table></div>
 <h3 id="cases">Case studies</h3>
@@ -201,6 +220,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <li><a href="#d">D. English video → Korean SRT</a>: 31 s clip, 0 timing issues. <a href="samples/d-ko.srt" download>Result file</a></li>
 <li><a href="#h">H. 12 monthly public CSVs → one workbook</a>: Korean birth registrations by province, 211 rows, column names that change every month mapped to one, 4 of 4 checks OK. <a href="samples/h-births-merged.xlsx" download>Result file</a></li>
 <li><a href="#i">I. Public bid-result PDF → Excel</a>: 45 bidders, 135 of 135 numbers matched against the PDF text. <a href="samples/i-bid-result.xlsx" download>Result file</a></li>
+<li><a href="#j">J. English video → Korean subtitle tracks</a>: 27 s public-domain clip, Korean and English tracks you can switch on, 0 timing issues. <a href="samples/j-thanksgiving-preview.mp4" download>Preview MP4</a></li>
 <li><a href="#e">E. Customer CSVs merged and de-duplicated</a>: 199 rows in, 180 out, totals reconciled. <a href="samples/e-customers-clean.xlsx" download>Result file</a></li>
 <li><a href="#f">F. 12 monthly sheets → one report</a>: 280 orders, $70,984.00, all months matched. <a href="samples/f-sales-report.xlsx" download>Result file</a></li>
 <li><a href="#g">G. Receipts → expense table</a>: 6 receipts, 30 lines, every TOTAL matched. <a href="samples/g-receipts.xlsx" download>Result file</a></li>
