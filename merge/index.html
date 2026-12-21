@@ -101,7 +101,8 @@ button.main,.btn.main{background:var(--g);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.x{border:none;padding:0 6px;color:#b00020;font-size:18px;line-height:1}
 label.opt{display:flex;gap:6px;align-items:center;font-size:15px}
-input[type=text],textarea{font:inherit;font-size:15px;padding:7px 10px;border:1px solid #c4ccd4;border-radius:6px}
+input[type=text],textarea,select{font:inherit;font-size:15px;padding:7px 10px;border:1px solid #c4ccd4;border-radius:6px}
+select{background:#fff;color:inherit;cursor:pointer}
 input[type=text]{width:220px}
 textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 details{margin-top:12px}
@@ -154,17 +155,24 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 <p class="small">파일마다 열 이름이 다르면 적어 주세요. 예: <code>{"columns": {"거래처": ["업체명", "고객"]}, "types": {"금액": "number"}}</code>. 비우면 이름이 같은 열끼리 합칩니다. 키 설명은 <a href="https://github.com/GeunwooH/xlmerge-checksum#규칙-파일-예-examplesrulesjson">README</a>에 있습니다.</p>
 <textarea id="rules" spellcheck="false" placeholder="{}"></textarea>
 </details>
-<div class="row"><button id="go" class="main" type="button" disabled>합치기</button></div>
+<div class="row">
+<label for="lang">결과 파일 언어 / <span lang="en">Workbook language</span></label>
+<select id="lang">
+<option value="ko" lang="ko">한국어</option>
+<option value="en" lang="en">English</option>
+</select>
+<button id="go" class="main" type="button" disabled>합치기 / Merge</button>
+</div>
 <div id="status" role="status" aria-live="polite"></div>
 </section>
 
 <section class="card" id="result" hidden>
 <h2>3. 결과 확인하고 내려받기</h2>
 <p id="summary"></p>
-<div class="row"><a id="download" class="btn main" download="합친결과.xlsx" href="#result">결과 .xlsx 내려받기</a></div>
-<h3>검산</h3>
+<div class="row"><a id="download" class="btn main" download="합친결과.xlsx" href="#result">결과 .xlsx 내려받기 / Download .xlsx</a></div>
+<h3>검산 / Checksum</h3>
 <div class="tw"><table id="checksum"></table></div>
-<h3>취합 시트 앞부분</h3>
+<h3>취합 시트 앞부분 / Merged sheet preview</h3>
 <div class="tw"><table id="preview"></table></div>
 <p class="small">검산 시트는 원본마다 읽은 행, 중복으로 뺀 행, 남은 행과 숫자 열 합계를 적고, 저장한 취합 시트를 다시 읽어 "원본 − 중복"과 같은지 OK/불일치로 표시합니다. 숫자로 읽지 못한 값은 지우지 않고 <b>확인 필요</b> 열에 이유를 적습니다. 검산 시트를 읽는 순서는 <a href="../merge-check-totals.html">여러 엑셀 파일을 합칠 때 숫자가 맞는지 확인하는 방법</a>에 공개 자료 예로 정리했습니다. 한글이 깨지는 CSV는 <a href="../csv-korean-encoding-merge.html">CSV 한글 깨짐 글</a>, 열 이름이 다른 공공데이터 CSV는 <a href="../public-csv-merge.html">공공데이터 CSV 합치기 글</a>을 보세요.</p>
 </section>
@@ -183,11 +191,12 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 <section class="card" id="en" lang="en">
 <h2>English</h2>
 <p>Drop several Excel/CSV files and download one .xlsx: a merged sheet, a sheet of removed duplicates, and a <b>검산</b> (checksum) sheet with rows and numeric totals per source file before and after de-duplication, re-checked against the saved merged sheet. CP949 (Korean Excel "Save as CSV"), UTF-8 and UTF-16 with a BOM are detected per file. <b>Your files never leave this browser</b>: the merger runs in Python compiled to WebAssembly (Pyodide), nothing is uploaded, and the page has no analytics.</p>
-<p>Sheet names in the result: <code>취합</code> = merged, <code>검산</code> = checksum, <code>중복</code> = removed duplicates, <code>요약_</code> = summary; <code>확인 필요</code> = needs review. English labels are an open <a href="https://github.com/GeunwooH/xlmerge-checksum/issues/4">good first issue</a>. How the check works and where an OK can still hide a mistake: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
-<p><button type="button" data-example>No files at hand? Merge the three public sample CSVs in one click</button></p>
+<p>Choose English under <a href="#lang">Workbook language</a> before merging for English sheet names, generated headers and review notes in the preview and download. Korean is the default. Column names from your files and rules stay unchanged.</p>
+<p>Read about how the check works and where an OK can still hide a mistake in <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
+<p><button type="button" data-example="en">Merge the three sample CSVs with English labels</button></p>
 </section>
 <footer>Pyodide is loaded from cdn.jsdelivr.net (official Pyodide CDN); openpyxl and the merger are served from this site. Source: <a href="https://github.com/GeunwooH/data-portfolio/tree/main/merge">data-portfolio/merge</a>.</footer>
 </main></div>
-<script src="app.js?v=0.1.7-1"></script>
+<script src="app.js?v=0.1.7-2"></script>
 </body>
 </html>

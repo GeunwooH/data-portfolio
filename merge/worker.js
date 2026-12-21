@@ -33,7 +33,7 @@ self.onmessage = async (e) => {
       py.FS.writeFile(`${dir}/${f.name}`, new Uint8Array(f.bytes));
       return `${dir}/${f.name}`;
     });
-    py.globals.set("ARGS", py.toPy([paths, msg.rules || "", msg.dedupeOn || "", !!msg.noDedupe]));
+    py.globals.set("ARGS", py.toPy([paths, msg.rules || "", msg.dedupeOn || "", !!msg.noDedupe, msg.lang || "ko"]));
     const result = JSON.parse(py.runPython("run.merge_files(*ARGS)"));
     // An input error writes no workbook; send the message instead of reading a missing (or stale) file.
     if (result.error) return postMessage({ type: "done", result });

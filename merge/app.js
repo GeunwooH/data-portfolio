@@ -45,10 +45,16 @@ function explainInput(msg) {
   return h ? `${msg} ${h[1]} / ${h[2]}` : `${msg} / Input error (see the Korean message above).`;
 }
 
+function setPending(request) {
+  state.pending = request;
+  $("go").disabled = !!request || !state.files.length;
+  $("lang").disabled = !!request;
+  for (const b of document.querySelectorAll("[data-example]")) b.disabled = !!request;
+}
+
 function fail(text) {
   say(text, true);
-  state.pending = null;
-  $("go").disabled = !state.files.length;
+  setPending(null);
   window.mergeLast = { error: text };
 }
 
@@ -56,7 +62,7 @@ function renderFiles() {
   $("files").innerHTML = state.files
     .map((f, i) => `<li><span>${esc(f.name)} <span class="small">${(f.bytes.byteLength / 1024).toFixed(1)}KB</span></span><button type="button" class="x" data-rm="${i}" aria-label="${esc(f.name)} 빼기">×</button></li>`)
     .join("");
-  $("go").disabled = !state.files.length;
+  $("go").disabled = !!state.pending || !state.files.length;
 }
 $("files").addEventListener("click", (e) => {
   const i = e.target.dataset.rm;
@@ -115,6 +121,8 @@ for (const b of document.querySelectorAll("[data-example]")) {
       Promise.all(EXAMPLE.map(async (name) => ({ name, bytes: await (await fetch(`examples/${name}`)).arrayBuffer() }))),
       fetch("examples/rules.json").then((r) => r.text()),
     ]);
+    if (state.pending) return;
+    if (b.dataset.example === "en") $("lang").value = "en";
     state.files = files;
     $("rules").value = rules;
     $("rulesbox").open = true;
@@ -127,6 +135,11 @@ for (const b of document.querySelectorAll("[data-example]")) {
 }
 
 $("go").addEventListener("click", start);
+$("lang").addEventListener("change", () => {
+  if ($("result").hidden) return;
+  $("result").hidden = true;
+  say("선택한 언어로 다시 합치려면 합치기를 누르세요. / Press Merge to apply the new workbook language.");
+});
 
 function start() {
   const rules = $("rules").value.trim();
@@ -138,10 +151,12 @@ function start() {
       return;
     }
   }
-  $("go").disabled = true;
   $("result").hidden = true;
   say(state.engineReady ? "합치는 중입니다… / Merging…" : "엔진을 내려받는 중입니다. 준비되면 바로 이어서 합칩니다… / Downloading the engine; it will merge automatically…");
-  state.pending = { type: "merge", files: state.files.map((f) => ({ name: f.name, bytes: f.bytes.slice(0) })), rules, dedupeOn: $("dedupe").value, noDedupe: $("nodedupe").checked };
+  setPending({
+    type: "merge", files: state.files.map((f) => ({ name: f.name, bytes: f.bytes.slice(0) })),
+    rules, dedupeOn: $("dedupe").value, noDedupe: $("nodedupe").checked, lang: $("lang").value,
+  });
   worker.postMessage(state.pending, state.pending.files.map((f) => f.bytes));
 }
 
@@ -149,23 +164,26 @@ function table(rows, okCol) {
   const [head, ...body] = rows;
   return "<tr>" + head.map((h) => `<th>${esc(h)}</th>`).join("") + "</tr>" +
     body.map((row) => "<tr>" + row.map((v, i) => {
-      const cls = i === okCol && (v === "OK" || v === "불일치") ? (v === "OK" ? "ok" : "bad") : typeof v === "number" ? "num" : "";
+      const cls = i === okCol && ["OK", "불일치", "Needs check"].includes(v) ? (v === "OK" ? "ok" : "bad") : typeof v === "number" ? "num" : "";
       return `<td${cls ? ` class="${cls}"` : ""}>${esc(fmt(v))}</td>`;
     }).join("") + "</tr>").join("");
 }
 
 function showResult(m) {
-  state.pending = null;
-  $("go").disabled = false;
   const r = m.result;
   if (r.error) return fail(explainInput(r.error));
+  const english = state.pending.lang === "en";
+  setPending(null);
   const rep = r.report;
   if (state.url) URL.revokeObjectURL(state.url);
   state.url = URL.createObjectURL(new Blob([m.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   $("download").href = state.url;
-  $("download").download = state.fromExample ? "공개예제_합친결과.xlsx" : "합친결과.xlsx";
+  $("download").download = english
+    ? (state.fromExample ? "sample-merged.xlsx" : "merged.xlsx")
+    : (state.fromExample ? "공개예제_합친결과.xlsx" : "합친결과.xlsx");
   const sums = Object.entries(rep.sums).map(([k, v]) => `${k} ${fmt(v.before)} − 중복 ${fmt(v.duplicates)} = ${fmt(v.after)}`).join(" · ");
-  $("summary").textContent = `파일 ${rep.sources.length}개(시트 포함)에서 ${fmt(rep.rows_in)}행을 읽어 중복 ${rep.duplicates}행을 빼고 ${fmt(rep.rows_out)}행을 합쳤습니다. 검산 ${rep.check_ok}/${rep.check_total} OK, 확인 필요 ${rep.needs_check}행. ${sums ? sums + ". " : ""}${m.seconds < 0.1 ? "0.1초 안에 끝났습니다" : `${m.seconds.toFixed(1)}초 걸렸습니다`}. 시트: ${r.sheets.join(", ")} / Read ${fmt(rep.rows_in)} rows from ${rep.sources.length} files, removed ${rep.duplicates} duplicates, kept ${fmt(rep.rows_out)}. Checksum ${rep.check_ok}/${rep.check_total} OK, ${rep.needs_check} rows need review. (취합 = merged, 검산 = checksum, 중복 = duplicates, 확인 필요 = needs review)`;
+  $("summary").textContent = `파일 ${rep.sources.length}개(시트 포함)에서 ${fmt(rep.rows_in)}행을 읽어 중복 ${rep.duplicates}행을 빼고 ${fmt(rep.rows_out)}행을 합쳤습니다. 검산 ${rep.check_ok}/${rep.check_total} OK, 확인 필요 ${rep.needs_check}행. ${sums ? sums + ". " : ""}${m.seconds < 0.1 ? "0.1초 안에 끝났습니다" : `${m.seconds.toFixed(1)}초 걸렸습니다`}. 시트: ${r.sheets.join(", ")} / Read ${fmt(rep.rows_in)} rows from ${rep.sources.length} files, removed ${rep.duplicates} duplicates, kept ${fmt(rep.rows_out)}. Checksum ${rep.check_ok}/${rep.check_total} OK, ${rep.needs_check} rows need review.`;
+  if (!english) $("summary").textContent += " (취합 = merged, 검산 = checksum, 중복 = duplicates, 확인 필요 = needs review)";
   const blank = r.checksum.findIndex((row) => row.every((v) => v === null));
   const perSource = blank < 0 ? r.checksum : r.checksum.slice(0, blank);
   const after = blank < 0 ? [] : r.checksum.slice(blank + 1);
