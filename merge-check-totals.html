@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법 (행 수·합계 검산)</title>
+<meta name="description" content="엑셀·CSV 여러 개를 하나로 합친 뒤 빠지거나 두 번 들어간 행이 없는지 확인하는 방법을 공개 자료(월별 출생등록 CSV 12개, 211행)로 정리했다. 원본별 행 수와 합계, 중복 행, 전국 행과 시도 합 대조, 바뀐 행정구역 이름까지.">
+<link rel="canonical" href="https://geunwooh.github.io/data-portfolio/merge-check-totals.html">
+<meta property="og:title" content="여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법">
+<meta property="og:description" content="원본별 행 수·합계 대조, 중복 행, 전국 행과 시도 합 대조: 월별 공공 CSV 12개로 해 본 순서.">
+<meta property="og:url" content="https://geunwooh.github.io/data-portfolio/merge-check-totals.html">
+<meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/h-checksum.png">
+<meta property="og:type" content="article">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BlogPosting",
+ "headline": "여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법",
+ "description": "엑셀·CSV 여러 개를 하나로 합친 뒤 빠지거나 두 번 들어간 행이 없는지 원본별 행 수와 합계로 확인하는 방법을 공개 자료로 정리했다.",
+ "inLanguage": "ko",
+ "datePublished": "2026-12-21",
+ "dateModified": "2026-12-21",
+ "author": {"@type": "Person", "name": "GeunwooH", "url": "https://github.com/GeunwooH"},
+ "publisher": {"@type": "Person", "name": "GeunwooH", "url": "https://github.com/GeunwooH"},
+ "image": "https://geunwooh.github.io/data-portfolio/img/h-checksum.png",
+ "mainEntityOfPage": "https://geunwooh.github.io/data-portfolio/merge-check-totals.html"
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "여러 엑셀·CSV 파일을 합친 뒤 숫자가 맞는지 확인하기",
+ "inLanguage": "ko",
+ "step": [
+  {"@type": "HowToStep", "position": 1, "name": "원본마다 행 수와 합계 적기", "text": "합치기 전에 파일마다 데이터 행 수와 숫자 열의 합계를 따로 적어 둡니다."},
+  {"@type": "HowToStep", "position": 2, "name": "합친 결과에서 같은 값 다시 세기", "text": "합친 시트에서 원본 파일 열로 나눠 행 수와 합계를 다시 세고, 원본 값에서 중복으로 뺀 값을 뺀 것과 같은지 봅니다."},
+  {"@type": "HowToStep", "position": 3, "name": "중복으로 뺀 행 따로 보기", "text": "중복 제거를 했다면 뺀 행을 별도 시트에 남겨 정말 같은 행이었는지 확인합니다."},
+  {"@type": "HowToStep", "position": 4, "name": "자료 안의 합계 행과 대조하기", "text": "전국·소계처럼 원본에 이미 들어 있는 합계 행이 나머지 행의 합과 같은지 달마다 확인하고, 합계를 낼 때 두 번 세지 않도록 규칙을 정합니다."},
+  {"@type": "HowToStep", "position": 5, "name": "이름이 바뀐 항목 확인하기", "text": "요약 시트에서 건수가 다른 항목을 찾아 중간에 이름이 바뀐 항목인지 확인합니다."}
+ ]
+}
+</script>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#1d2228;line-height:1.75;background:#f7f8fa}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 48px}
+a{color:#1f6f43}
+h1{font-size:clamp(22px,4.5vw,30px);line-height:1.35;margin:0 0 6px}
+h2{font-size:20px;margin:32px 0 8px}
+.meta{color:#5b6470;font-size:14px;margin-bottom:22px}
+figure{margin:18px 0}figure img{width:100%;height:auto;border:1px solid #e3e6ea;border-radius:6px;display:block;background:#fff}
+figcaption{font-size:13px;color:#5b6470;margin-top:6px}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:14px}
+.box{background:#fff;border:1px solid #e3e6ea;border-left:4px solid #1f6f43;border-radius:6px;padding:12px 16px}
+table{border-collapse:collapse;background:#fff;font-size:14px;margin:12px 0}
+td,th{border:1px solid #e3e6ea;padding:6px 10px;text-align:left}
+td.n{text-align:right}
+th{background:#f1f5f3}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body><div class="wrap">
+<p><a href="./">← 작업 사례로 돌아가기</a></p>
+<h1>여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법</h1>
+<div class="meta">행 수·합계 검산 · 2026-12-21 · 도구: <a href="merge/">엑셀·CSV 합치기 페이지</a>, <a href="https://github.com/GeunwooH/xlmerge-checksum">xlmerge-checksum</a></div>
+
+<p>엑셀 파일 여러 개를 하나로 합치는 방법은 많습니다. 복사해서 붙여 넣어도 되고, 파워 쿼리나 매크로를 써도 됩니다. 그런데 합친 다음에 <b>빠진 행이나 두 번 들어간 행이 없는지</b> 확인하는 방법은 잘 정리되어 있지 않습니다. 이 글은 공개 자료로 직접 합쳐 보면서 확인한 순서를 정리한 것입니다.</p>
+
+<p>예로 쓴 자료는 행정안전부 주민등록 인구통계의 「주민등록기준 출생등록」 시도별 월간 CSV 12개(2025년 12월~2026년 11월)입니다. 파일은 CP949 인코딩이고, 열 이름이 <code>2026년01월_계</code>, <code>2026년02월_계</code>처럼 달마다 다르며, 2026년 7월부터 행 수가 18행에서 17행으로 줄어듭니다. 합칠 때 실수가 나기 좋은 조건이 다 들어 있습니다. 입력 파일과 결과 엑셀은 <a href="./#h">사례 H</a>에서 받을 수 있습니다.</p>
+
+<h2>1. 원본마다 행 수와 합계를 먼저 적는다</h2>
+<p>합친 결과만 보면 맞는지 알 수 없습니다. 비교할 기준이 있어야 합니다. 합치기 전에 파일마다 데이터 행 수와 숫자 열의 합계를 따로 적어 둡니다. 이 자료에서는 다음과 같았습니다.</p>
+<div class="tw"><table>
+<tr><th>원본 파일</th><th>행 수</th><th>남자 합계</th><th>여자 합계</th><th>계 합계</th></tr>
+<tr><td>202512</td><td class="n">18</td><td class="n">23,522</td><td class="n">22,048</td><td class="n">45,570</td></tr>
+<tr><td>202601</td><td class="n">18</td><td class="n">25,080</td><td class="n">24,212</td><td class="n">49,292</td></tr>
+<tr><td>202602</td><td class="n">18</td><td class="n">23,348</td><td class="n">22,040</td><td class="n">45,388</td></tr>
+<tr><td>202603</td><td class="n">18</td><td class="n">26,858</td><td class="n">25,946</td><td class="n">52,804</td></tr>
+<tr><td>202604</td><td class="n">18</td><td class="n">25,722</td><td class="n">24,090</td><td class="n">49,812</td></tr>
+<tr><td>202605</td><td class="n">18</td><td class="n">23,702</td><td class="n">22,242</td><td class="n">45,944</td></tr>
+<tr><td>202606</td><td class="n">18</td><td class="n">25,080</td><td class="n">24,004</td><td class="n">49,084</td></tr>
+<tr><td>202607</td><td class="n">17</td><td class="n">25,196</td><td class="n">24,326</td><td class="n">49,522</td></tr>
+<tr><td>202608</td><td class="n">17</td><td class="n">24,578</td><td class="n">23,340</td><td class="n">47,918</td></tr>
+<tr><td>202609</td><td class="n">17</td><td class="n">26,732</td><td class="n">25,564</td><td class="n">52,296</td></tr>
+<tr><td>202610</td><td class="n">17</td><td class="n">24,064</td><td class="n">23,192</td><td class="n">47,256</td></tr>
+<tr><td>202611</td><td class="n">17</td><td class="n">24,676</td><td class="n">23,552</td><td class="n">48,228</td></tr>
+<tr><th>합계</th><th class="n">211</th><th class="n">298,558</th><th class="n">284,556</th><th class="n">583,114</th></tr>
+</table></div>
+<p>손으로 할 때는 파일을 하나씩 열어 마지막 행 번호와 <code>=SUM()</code> 값을 옮겨 적으면 됩니다. 쉼표가 들어간 숫자가 글자로 읽혔다면 이 단계에서 합계가 0이나 너무 작은 값으로 나오므로, 여기서 먼저 걸러집니다.</p>
+
+<h2>2. 합친 결과에서 같은 값을 다시 센다</h2>
+<p>합친 시트에 <b>원본 파일 이름 열</b>을 남겨 두면, 결과를 원본별로 나눠 다시 셀 수 있습니다. 피벗 테이블이나 <code>COUNTIF</code>·<code>SUMIF</code>로 원본 파일별 행 수와 합계를 내고, 1단계에서 적은 값과 나란히 놓습니다.</p>
+<p>확인하는 식은 하나입니다.</p>
+<div class="box"><p><b>원본 합계 − 중복으로 뺀 합계 = 합친 결과의 합계</b><br>행 수도 같은 식으로 맞춥니다.</p></div>
+<p>이 자료는 중복을 빼지 않았으므로 원본 값이 그대로 결과 값과 같아야 합니다. 결과는 행 수 211 = 211, 남자 298,558 = 298,558, 여자 284,556 = 284,556, 계 583,114 = 583,114로 네 항목이 모두 일치했습니다.</p>
+<figure><img src="img/h-checksum.png" alt="검산 시트: 원본 12개별 읽은 행, 중복 제거 행, 취합 행과 남자·여자·계 합계, 아래쪽 검산 항목 4개가 모두 OK" loading="lazy"><figcaption>합치기 페이지가 붙여 주는 검산 시트. 위는 원본별 값, 아래는 다시 센 값과의 비교입니다.</figcaption></figure>
+<p>열 이름이 달마다 다른 자료를 그대로 이어 붙이면, 행 수는 211로 맞는데 <code>계</code> 값이 열 12개로 흩어집니다. 이때는 "계" 한 열의 합계가 원본 합계보다 훨씬 작게 나오므로, 행 수만 보지 말고 <b>숫자 열 합계까지</b> 같이 봐야 이런 실수가 드러납니다.</p>
+
+<h2>3. 중복으로 뺀 행은 따로 남긴다</h2>
+<p>중복 제거를 했다면, 뺀 행을 지우지 말고 별도 시트에 원본 파일과 행 번호를 붙여 남깁니다. 위 식에서 "중복으로 뺀 합계"를 계산하려면 이 시트가 있어야 하고, 정말 같은 행이었는지 사람이 눈으로 확인할 수도 있습니다. 주문번호처럼 기준 열을 정하지 않고 모든 열이 같은 행만 중복으로 볼지, 어떤 열을 기준으로 볼지는 합치기 전에 정해 둡니다.</p>
+
+<h2>4. 자료 안의 합계 행과 대조한다</h2>
+<p>공공 자료에는 "전국", "소계" 같은 합계 행이 원본에 이미 들어 있는 경우가 많습니다. 이 자료도 달마다 첫 행이 "전국"입니다. 그래서 위 표의 계 합계 583,114는 전국과 시도를 한 번씩 더한 값이고, 실제 12개월 출생등록 수는 그 절반인 291,557입니다.</p>
+<p>이런 합계 행은 오히려 좋은 검산 기준이 됩니다. 달마다 "전국" 값과 나머지 시도의 합을 비교해 보면, 12개월 모두 같았습니다(예: 2025년 12월 22,785 = 22,785, 2026년 11월 24,114 = 24,114). 어느 달 파일이 잘리거나 행이 빠졌다면 그 달에서 차이가 납니다.</p>
+<p>다만 결과를 넘길 때는 합계 행을 빼거나 따로 둘지 먼저 정해야 합니다. 그대로 두면 받는 쪽에서 전체 합계를 낼 때 두 번 세게 됩니다.</p>
+
+<h2>5. 건수가 다른 항목은 이름이 바뀐 것인지 본다</h2>
+<p>행정구역별 요약을 내 보면 대부분 12건인데, 세 곳만 건수가 다릅니다. 광주광역시 7건, 전라남도 7건, 전남광주통합특별시 5건입니다. 2026년 7월부터 두 지역이 하나로 합쳐져 이름과 코드가 바뀌었기 때문입니다. 7월부터 파일 행 수가 18에서 17로 줄어든 이유도 이것입니다.</p>
+<p>합치기 도구는 이름이 다르면 다른 항목으로 셉니다. 검산은 모두 OK여도 연간 비교 표를 만들 때는 이 세 이름을 어떻게 묶을지 따로 정해야 합니다. 요약 시트에서 <b>건수가 다른 항목</b>을 찾아보면 이런 경우를 빨리 찾을 수 있습니다.</p>
+
+<h2>직접 해 보기</h2>
+<p><a href="merge/">엑셀·CSV 합치기 페이지</a>는 위 2~3단계를 자동으로 해서 검산 시트를 붙여 줍니다. 설치나 가입이 없고, 파일은 브라우저 밖으로 나가지 않습니다.</p>
+<ol>
+<li><a href="./#h">사례 H</a>에서 입력 CSV 12개와 <code>rules.json</code>이 든 zip을 받습니다.</li>
+<li>CSV 12개를 합치기 페이지에 끌어다 놓고, <code>rules.json</code> 내용을 "열 이름 맞춤 규칙" 칸에 붙여 넣습니다. 규칙의 <code>"계": ["*_계"]</code>가 달마다 바뀌는 열 이름을 한 열로 묶습니다.</li>
+<li>합치기를 누르고, 검산 시트에서 행 수 211과 계 583,114가 OK인지 봅니다.</li>
+</ol>
+<p>같은 파일을 브라우저와 명령줄로 각각 합쳐 셀 1,922개를 비교했을 때 다른 칸은 0개였습니다.</p>
+
+<h2>정리</h2>
+<div class="box">
+<p>합친 다음에는 다음 다섯 가지를 확인합니다.</p>
+<ol>
+<li>원본마다 행 수와 숫자 열 합계를 먼저 적는다.</li>
+<li>합친 결과를 원본 파일별로 다시 세서 "원본 − 중복 = 결과"가 맞는지 본다.</li>
+<li>중복으로 뺀 행은 지우지 않고 따로 남긴다.</li>
+<li>원본에 합계 행이 있으면 달마다 나머지 행의 합과 대조하고, 두 번 세지 않게 한다.</li>
+<li>건수가 다른 항목은 이름이 바뀐 것인지 확인한다.</li>
+</ol>
+</div>
+<p>PDF 표를 엑셀로 옮길 때의 검산은 <a href="why-checksum-sheet.html">PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</a>에, 반복되는 취합을 맡기는 방법은 <a href="order/">주문 안내</a>에 정리했습니다.</p>
+</div></body>
+</html>
