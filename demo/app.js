@@ -287,7 +287,7 @@ function showResult(m) {
   $("notext").textContent = r.ocrPages && r.ocrPages.length
     ? `스캔본 ${r.ocrPages.join(", ")}쪽은 브라우저 OCR(베타)로 읽었습니다. OCR 표는 검산 결과와 상관없이 항상 '확인 필요'로 표시되니, 숫자와 글자를 원본과 눈으로 대조해 주세요.${skipped.length ? ` 글자를 읽지 못한 쪽: ${skipped.join(", ")}` : ""} / Pages ${r.ocrPages.join(", ")} were read with browser OCR (beta). OCR tables are always marked 확인 필요 (needs review): compare them with the scan.`
     : r.noText.length
-    ? `글자층이 없는 쪽(${r.noText.join(", ")}쪽)은 스캔본으로 보여 건너뛰었습니다. 이 쪽들은 명령줄 도구의 OCR로 변환할 수 있습니다. / Skipped pages without a text layer (${r.noText.join(", ")}); the command-line tool can OCR them.`
+    ? `글자층이 없는 쪽(${r.noText.join(", ")}쪽)은 스캔본으로 보여 건너뛰었습니다. '스캔본 OCR (베타)'를 켜고 다시 변환하거나 명령줄 도구의 OCR을 쓰면 읽을 수 있습니다. / Skipped pages without a text layer (${r.noText.join(", ")}); tick the OCR beta and convert again, or use the command-line tool.`
     : "";
   $("checks").innerHTML =
     "<tr>" + head.map((h) => `<th>${esc(h)}</th>`).join("") + "</tr>" +
