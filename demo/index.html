@@ -126,7 +126,7 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 </div></header>
 <div class="wrap"><main>
 <p class="note"><b>파일은 이 브라우저 밖으로 나가지 않습니다.</b> 변환은 브라우저 안의 파이썬(Pyodide)에서 돌아가며, PDF를 어떤 서버에도 올리지 않습니다. 이 페이지에는 분석 도구나 광고 스크립트가 없습니다. 처음 한 번은 변환 엔진(약 20MB)을 내려받느라 시간이 걸립니다. 변환은 맥북(M4)에서 43쪽짜리 통계 보도자료(표 37개)가 약 10초 걸렸습니다.</p>
-<p class="note warn"><b>스캔본(사진으로 된 PDF)은 데모에서 변환할 수 없습니다.</b> 브라우저에는 OCR이 없어서 글자층이 있는 PDF만 처리합니다. 스캔본은 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">명령줄 도구(pdf2xlsx-checksum)</a>의 <code>--ocr force</code>로 변환하거나 주문해 주세요.</p>
+<p class="note warn"><b>스캔본(사진으로 된 PDF)은 데모에서 변환할 수 없습니다.</b> 브라우저에는 OCR이 없어서 글자층이 있는 PDF만 처리합니다. 스캔본은 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">명령줄 도구(pdf2xlsx-checksum)</a>의 <code>--ocr force</code>로 변환하거나 주문해 주세요. 브라우저 OCR을 함께 만들어 주실 분은 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/issues/1">이슈 #1</a>을 보세요.</p>
 
 <section class="card">
 <h2>1. PDF 고르기</h2>
@@ -171,7 +171,7 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 
 <section class="card" id="en" lang="en">
 <h2>English</h2>
-<p>Drop a PDF, pick pages, and download an .xlsx with one sheet per table plus a <b>검산</b> (checksum) sheet that compares the numbers in Excel with the numbers in the PDF. <b>Your file never leaves this browser</b>: the converter runs in Python compiled to WebAssembly (Pyodide), nothing is uploaded, and the page has no analytics. Scanned PDFs need OCR, which the demo does not have; use the <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">command-line tool</a> with <code>--ocr force</code> for those.</p>
+<p>Drop a PDF, pick pages, and download an .xlsx with one sheet per table plus a <b>검산</b> (checksum) sheet that compares the numbers in Excel with the numbers in the PDF. <b>Your file never leaves this browser</b>: the converter runs in Python compiled to WebAssembly (Pyodide), nothing is uploaded, and the page has no analytics. Scanned PDFs need OCR, which the demo does not have; use the <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">command-line tool</a> with <code>--ocr force</code> for those. Want to help add in-browser OCR? See <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/issues/1">issue #1</a>.</p>
 <p><button type="button" data-example="examples/census-2024-tables.pdf">No PDF at hand? Convert the public sample in one click</button></p>
 </section>
 <footer>Pyodide is loaded from cdn.jsdelivr.net (official Pyodide CDN); the Python wheels and the converter are served from this site. Source: <a href="https://github.com/GeunwooH/data-portfolio/tree/main/demo">data-portfolio/demo</a>.</footer>
