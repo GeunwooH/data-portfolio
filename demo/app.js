@@ -180,7 +180,15 @@ function eraseLines(img, minRun = 80) {
   g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width, H = c.height;
   const dark = new Uint8Array(W * H);
+  // Light-gray rules (pdf2xlsx-checksum#16): only when no row is dark across 20% of the width at the fixed
+  // threshold, also erase pixels below 0.85 x the brightest pixel of their 64 px block.
+  const B = 64, bw = Math.ceil(W / B), bg = new Float32Array(bw * Math.ceil(H / B));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = ((y / B) | 0) * bw + ((x / B) | 0); if (p[(y * W + x) * 4] > bg[k]) bg[k] = p[(y * W + x) * 4]; }
   for (let i = 0; i < W * H; i++) dark[i] = p[i * 4] < 150 ? 1 : 0;
+  let fixedRows = 0;
+  for (let y = 0; y < H; y++) { let c = 0; for (let x = 0; x < W; x++) c += dark[y * W + x]; if (c > W * 0.2) fixedRows++; }
+  if (fixedRows < 2)
+    for (let i = 0; i < W * H; i++) if (p[i * 4] < bg[((i / W / B) | 0) * bw + (((i % W) / B) | 0)] * 0.85) dark[i] = 1;
   const kill = new Uint8Array(W * H);
   const paint = (a, b, fixed, horizontal) => {
     for (let k = a; k < b; k++) for (let o = -2; o <= 2; o++) {

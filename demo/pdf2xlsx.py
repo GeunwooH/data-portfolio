@@ -491,12 +491,42 @@ def fix_ocr_number(s):
     return s
 
 
+def faint_mask(gray):
+    from PIL import Image, ImageFilter
+    W, H = gray.size
+    small = gray.resize((max(1, W // 8), max(1, H // 8)), Image.Resampling.BOX)
+    bg = np.asarray(small.filter(ImageFilter.MaxFilter(9)).resize(gray.size, Image.Resampling.BILINEAR), float)
+    return np.asarray(gray, float) / np.maximum(bg, 1) < 0.85
+
+
+def faint_rule_rows(nd, fixed_rows):
+    H, W = nd.shape
+    thin = nd & ~np.roll(nd, 4, axis=0) & ~np.roll(nd, -4, axis=0)
+    out = []
+    for y in merge_close(runs(thin.sum(axis=1) > W * 0.2), 8):
+        if any(abs(y - x) <= 12 for x in fixed_rows):
+            continue
+        row = thin[max(0, y - 2):y + 3].any(axis=0)
+        best = cur = 0
+        for v in row:
+            cur = cur + 1 if v else 0
+            best = max(best, cur)
+        if best > W * 0.1:
+            out.append(y)
+    return out
+
+
 def ocr_tables(pil, lang):
     pil, angle = deskew(pil)
     g = np.asarray(pil.convert("L"))
     dark = g < 150
     H, W = dark.shape
     hs = merge_close(runs(dark.sum(axis=1) > W * 0.2), 8)
+    # Light-gray rules are brighter than 150. Only on a page where the fixed threshold finds no grid, look for
+    # thin rules that are dark relative to the local background (#16); other pages keep their exact output.
+    faint = faint_mask(pil.convert("L")) if len(hs) < 2 else None
+    if faint is not None:
+        hs = sorted(hs + faint_rule_rows(faint, hs))
     if len(hs) < 2:
         return []
     groups, cur = [], [hs[0]]
@@ -520,6 +550,10 @@ def ocr_tables(pil, lang):
             continue
         band = dark[y0:y1 + 1, xl:xr]
         vx = [xl + x for x in merge_close(runs(band.sum(axis=0) > (y1 - y0) * 0.6), 10)]
+        if faint is not None:
+            fb = faint[y0:y1 + 1, xl:xr]
+            fb = fb & ~np.roll(fb, 4, axis=1) & ~np.roll(fb, -4, axis=1)
+            vx += [xl + x for x in merge_close(runs(fb.sum(axis=0) > (y1 - y0) * 0.6), 10) if all(abs(xl + x - v) > 12 for v in vx)]
         xs = sorted(set([xl] + vx + [xr]))
         xs = merge_close(xs, 15)
         if len(xs) < 4:
