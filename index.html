@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF·엑셀·데이터 정리 / Korean subtitles - 작업 사례</title>
-<meta name="description" content="공개 데이터로 만든 PDF 표→엑셀, CSV 취합, 웹 표→엑셀, 영어 영상→한국어 자막 작업 사례 4건. 입력과 결과 파일을 그대로 내려받을 수 있습니다.">
+<meta name="description" content="공개 데이터로 만든 PDF 표→엑셀, CSV 취합, 웹 표→엑셀, 영어 영상→한국어 자막, 월별 공공 CSV 12개 합치기, 개찰결과표 PDF→엑셀 작업 사례 6건. 입력과 결과 파일을 그대로 내려받을 수 있습니다.">
 <link rel="canonical" href="https://geunwooh.github.io/data-portfolio/">
 <meta property="og:title" content="PDF·엑셀·데이터 정리 / Korean subtitles - 작업 사례">
 <meta property="og:description" content="공개 데이터로 만든 PDF 표→엑셀(검산 시트 포함), CSV 취합, 웹 표→엑셀, 한국어 자막 사례와 결과 파일.">
@@ -49,7 +49,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <body>
 <header><div class="wrap">
 <h1>PDF·엑셀·데이터 정리 / Korean subtitles</h1>
-<p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 4건은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
+<p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 6건(A~D, H, I)은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
 <nav><a href="demo/"><b>바로 해 보기 / Try it</b></a><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="merge/">엑셀·CSV 합치기 해 보기</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#h">월별 CSV 12개 합치기</a><a href="#i">입찰 결과 PDF → 엑셀</a><a href="order/"><b>주문 안내</b></a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
 </div></header>
 <div class="wrap"><main>
@@ -166,12 +166,14 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 
 <section id="en">
 <h2>English summary</h2>
-<p>Four before/after samples built only from public data. Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
+<p>Six before/after samples built only from public data (A-D, H, I). Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
 <div class="tw"><table>
 <tr><th>Case</th><th>Input (public)</th><th>Output</th><th>Run time</th></tr>
 <tr><td><a href="#a">A. PDF table → Excel</a></td><td data-l="Input">Statistics Korea 2024 Census press release PDF, pages 12-20</td><td data-l="Output">7 tables in 7 sheets, merged cells kept, a check sheet that matches every table's numbers against the PDF text (902 of 902 numbers)</td><td data-l="Run time">19 s</td></tr>
 <tr><td><a href="#b">B. Merge many CSVs</a></td><td data-l="Input">World Bank population data (CC BY 4.0) split into 3 CSVs with different headers, encodings, delimiters and number formats</td><td data-l="Output">One merged sheet with source file and row, duplicate flagged, summaries with SUM formulas, a reconciliation sheet</td><td data-l="Run time">0.1 s</td></tr>
 <tr><td><a href="#c">C. Web table → Excel</a></td><td data-l="Input">books.toscrape.com, a public scraping-practice site, pages 1-3 (robots.txt checked, 1.5 s between pages)</td><td data-l="Output">60 rows, summary by star rating, a crawl log</td><td data-l="Run time">7.8 s</td></tr>
+<tr><td><a href="#h">H. 12 monthly CSVs → one workbook</a></td><td data-l="Input">Ministry of the Interior and Safety: monthly birth registrations by province, Dec 2025 - Nov 2026, 12 CP949 CSVs whose column names change every month</td><td data-l="Output">211 merged rows with source file and line, 12-month totals by province, a reconciliation sheet (4 of 4 checks OK; provinces add up to the national row in every month)</td><td data-l="Run time">0.4 s</td></tr>
+<tr><td><a href="#i">I. Bid-result PDF → Excel</a></td><td data-l="Input">A one-page public bid-result table (IBK Service, 2025 cleaning supplies)</td><td data-l="Output">3 sheets; 45 bidders with amounts as numbers and rates as percentages; 135 of 135 numbers matched. Names and IDs masked in the public file</td><td data-l="Run time">0.25 s</td></tr>
 <tr><td><a href="#d">D. English video → Korean SRT</a></td><td data-l="Input">31 s public-domain VOA Learning English clip</td><td data-l="Output">English SRT and Korean SRT (max 18 chars per line, 2 lines), 0 timing issues</td><td data-l="Run time">about 14 s</td></tr>
 </table></div>
 <h3 id="cases">Case studies</h3>
