@@ -22,7 +22,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.15"
+__version__ = "0.1.16"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -266,6 +266,9 @@ def unruled_tables(page, min_width=0.4, min_gap=8, line_tol=3.0):
             continue
         grid = unruled_grid(lines[:1], seps) + unruled_grid(lines[1:], seps)
         if sum(bool(v) for v in grid[0]) < 2:
+            continue
+        # Prose or chart captions under an underline also line up; a statement has amounts on most rows.
+        if sum(any(parse_number(v) for v in row) for row in grid[1:]) * 2 < len(grid) - 1:
             continue
         grid, merges = prune(grid, [])
         bbox = (rule["x0"], min(w["top"] for w in lines[0]), rule["x1"], last)
