@@ -14,18 +14,18 @@ const fmt = (v) => (typeof v === "number" ? v.toLocaleString("en-US") : v);
 
 worker.onmessage = (e) => {
   const m = e.data;
-  if (m.type === "status") say("엔진을 내려받는 중입니다. 처음 한 번만 5~20초쯤 걸립니다…");
+  if (m.type === "status") say("엔진을 내려받는 중입니다. 처음 한 번만 5~20초쯤 걸립니다… / Downloading the engine (first time only, 5-20 s)…");
   if (m.type === "ready") {
     state.engineReady = true;
     window.mergeBootSeconds = m.seconds;
-    if (!state.pending) say(`엔진 준비 완료 (${m.seconds.toFixed(1)}초). 파일을 고르세요.`);
+    if (!state.pending) say(`엔진 준비 완료 (${m.seconds.toFixed(1)}초). 파일을 고르세요. / Ready (${m.seconds.toFixed(1)} s). Choose files.`);
   }
   if (m.type === "done") showResult(m);
-  if (m.type === "error") fail(`합치지 못했습니다: ${m.message.trim().split("\n").pop()}`);
+  if (m.type === "error") fail(`합치지 못했습니다 / Merge failed: ${m.message.trim().split("\n").pop()}`);
 };
 worker.onerror = (e) => {
   e.preventDefault();
-  fail(`엔진을 불러오지 못했습니다: ${e.message || "네트워크를 확인해 주세요"}`);
+  fail(`엔진을 불러오지 못했습니다 / Could not load the engine: ${e.message || "네트워크를 확인해 주세요 / check your network"}`);
 };
 worker.postMessage({ type: "boot" });
 
@@ -63,8 +63,8 @@ async function addFiles(list) {
   }
   state.fromExample = false;
   renderFiles();
-  if (bad.length) say(`엑셀·CSV가 아닌 파일은 뺐습니다: ${bad.map((f) => f.name).join(", ")}`, true);
-  else if (state.files.length) say(`파일 ${state.files.length}개를 골랐습니다. 합치기를 누르세요.`);
+  if (bad.length) say(`엑셀·CSV가 아닌 파일은 뺐습니다 / Skipped non Excel/CSV files: ${bad.map((f) => f.name).join(", ")}`, true);
+  else if (state.files.length) say(`파일 ${state.files.length}개를 골랐습니다. 합치기를 누르세요. / ${state.files.length} files chosen. Press merge.`);
 }
 
 $("file").addEventListener("change", () => addFiles($("file").files));
@@ -79,7 +79,7 @@ drop.addEventListener("drop", (e) => {
 
 for (const b of document.querySelectorAll("[data-example]")) {
   b.addEventListener("click", async () => {
-    say("공개 예제 3개를 불러와 바로 합칩니다…");
+    say("공개 예제 3개를 불러와 바로 합칩니다… / Loading the 3 sample files and merging…");
     const [files, rules] = await Promise.all([
       Promise.all(EXAMPLE.map(async (name) => ({ name, bytes: await (await fetch(`examples/${name}`)).arrayBuffer() }))),
       fetch("examples/rules.json").then((r) => r.text()),
@@ -103,13 +103,13 @@ function start() {
     try {
       JSON.parse(rules);
     } catch (err) {
-      say(`규칙 JSON을 읽지 못했습니다: ${err.message}`, true);
+      say(`규칙 JSON을 읽지 못했습니다 / Could not parse the rules JSON: ${err.message}`, true);
       return;
     }
   }
   $("go").disabled = true;
   $("result").hidden = true;
-  say(state.engineReady ? "합치는 중입니다…" : "엔진을 내려받는 중입니다. 준비되면 바로 이어서 합칩니다…");
+  say(state.engineReady ? "합치는 중입니다… / Merging…" : "엔진을 내려받는 중입니다. 준비되면 바로 이어서 합칩니다… / Downloading the engine; it will merge automatically…");
   state.pending = { type: "merge", files: state.files.map((f) => ({ name: f.name, bytes: f.bytes.slice(0) })), rules, dedupeOn: $("dedupe").value, noDedupe: $("nodedupe").checked };
   worker.postMessage(state.pending, state.pending.files.map((f) => f.bytes));
 }
@@ -134,7 +134,7 @@ function showResult(m) {
   $("download").href = state.url;
   $("download").download = state.fromExample ? "공개예제_합친결과.xlsx" : "합친결과.xlsx";
   const sums = Object.entries(rep.sums).map(([k, v]) => `${k} ${fmt(v.before)} − 중복 ${fmt(v.duplicates)} = ${fmt(v.after)}`).join(" · ");
-  $("summary").textContent = `파일 ${rep.sources.length}개(시트 포함)에서 ${fmt(rep.rows_in)}행을 읽어 중복 ${rep.duplicates}행을 빼고 ${fmt(rep.rows_out)}행을 합쳤습니다. 검산 ${rep.check_ok}/${rep.check_total} OK, 확인 필요 ${rep.needs_check}행. ${sums ? sums + ". " : ""}${m.seconds < 0.1 ? "0.1초 안에 끝났습니다" : `${m.seconds.toFixed(1)}초 걸렸습니다`}. 시트: ${r.sheets.join(", ")}`;
+  $("summary").textContent = `파일 ${rep.sources.length}개(시트 포함)에서 ${fmt(rep.rows_in)}행을 읽어 중복 ${rep.duplicates}행을 빼고 ${fmt(rep.rows_out)}행을 합쳤습니다. 검산 ${rep.check_ok}/${rep.check_total} OK, 확인 필요 ${rep.needs_check}행. ${sums ? sums + ". " : ""}${m.seconds < 0.1 ? "0.1초 안에 끝났습니다" : `${m.seconds.toFixed(1)}초 걸렸습니다`}. 시트: ${r.sheets.join(", ")} / Read ${fmt(rep.rows_in)} rows from ${rep.sources.length} files, removed ${rep.duplicates} duplicates, kept ${fmt(rep.rows_out)}. Checksum ${rep.check_ok}/${rep.check_total} OK, ${rep.needs_check} rows need review. (취합 = merged, 검산 = checksum, 중복 = duplicates, 확인 필요 = needs review)`;
   const blank = r.checksum.findIndex((row) => row.every((v) => v === null));
   const perSource = blank < 0 ? r.checksum : r.checksum.slice(0, blank);
   const after = blank < 0 ? [] : r.checksum.slice(blank + 1);
@@ -144,6 +144,6 @@ function showResult(m) {
   $("preview").innerHTML = table(r.preview);
   $("result").hidden = false;
   if (state.fromExample) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
-  say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요.");
+  say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요. / Done. Check the result below and download it.");
   window.mergeLast = { seconds: m.seconds, result: r, bytes: m.bytes };
 }
