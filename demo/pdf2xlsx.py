@@ -22,7 +22,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.16"
+__version__ = "0.1.17"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -607,6 +607,34 @@ def parse_pages(spec, n):
     return [p for p in out if 0 <= p < n]
 
 
+LABELS = {
+    "ko": {
+        "checksum": "검산",
+        "headers": (
+            "표", "페이지", "방식", "행 수", "열 수", "숫자 셀 수", "숫자 셀 합계",
+            "표 숫자 토큰 수", "표 숫자 토큰 합계", "원문 숫자 수", "원문 숫자 합계",
+            "일치", "열별 합계", "참고",
+        ),
+        "needs_review": "확인 필요",
+        "title_box": "제목 상자일 수 있음",
+        "tables": "표",
+        "stacked_title": "{name} ({page}쪽)",
+    },
+    "en": {
+        "checksum": "Checksum",
+        "headers": (
+            "Table", "Page", "Method", "Rows", "Columns", "Numeric cells",
+            "Numeric cell sum", "Numeric tokens", "Numeric token sum", "Source numbers",
+            "Source sum", "Match", "Column totals", "Note",
+        ),
+        "needs_review": "Needs review",
+        "title_box": "Possible title box",
+        "tables": "Tables",
+        "stacked_title": "{name} (page {page})",
+    },
+}
+
+
 def main():
     ap = argparse.ArgumentParser(prog="pdf2xlsx", description="PDF tables to Excel with a checksum sheet (검산).")
     ap.add_argument("pdf", help="input PDF")
@@ -615,10 +643,12 @@ def main():
     ap.add_argument("--pages", help="pages to convert, e.g. 1-3,7 (default: all)")
     ap.add_argument("--dpi", type=int, default=300, help="render resolution for OCR (default: 300)")
     ap.add_argument("--lang", default="kor+eng", help="OCR language (default: kor+eng)")
+    ap.add_argument("--labels", choices=LABELS, default="ko", help="workbook label language (default: ko); does not change OCR")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("--unruled", action="store_true", help="on text pages with no ruled table, look for statement-style tables (one rule under the header, no cell lines)")
-    ap.add_argument("--single-sheet", action="store_true", help="stack every table into one sheet named '표' instead of one sheet per table")
+    ap.add_argument("--single-sheet", action="store_true", help="stack every table into one sheet instead of one sheet per table")
     a = ap.parse_args()
+    labels = LABELS[a.labels]
 
     found = []
     try:
@@ -657,13 +687,13 @@ def main():
 
     wb = Workbook()
     chk = wb.active
-    chk.title = "검산"
-    chk.append(["표", "페이지", "방식", "행 수", "열 수", "숫자 셀 수", "숫자 셀 합계", "표 숫자 토큰 수", "표 숫자 토큰 합계", "원문 숫자 수", "원문 숫자 합계", "일치", "열별 합계", "참고"])
+    chk.title = labels["checksum"]
+    chk.append(labels["headers"])
     for c in chk[1]:
         c.font = Font(bold=True)
         c.fill = HEAD
     allok = 0
-    stacked = wb.create_sheet("표") if a.single_sheet else None
+    stacked = wb.create_sheet(labels["tables"]) if a.single_sheet else None
     next_row = 1
     for i, t in enumerate(found, start=1):
         name = f"T{i:02d}_p{t['page']}"
@@ -672,17 +702,18 @@ def main():
             nums, colsum = write_table(ws, t)
         else:
             ws = stacked
-            ws.cell(row=next_row, column=1, value=f"{name} ({t['page']}쪽)").font = Font(bold=True, color="217346")
+            title = labels["stacked_title"].format(name=name, page=t["page"])
+            ws.cell(row=next_row, column=1, value=title).font = Font(bold=True, color="217346")
             nums, colsum = write_table(ws, t, top=next_row + 1)
             next_row += len(t["grid"]) + 3
         src_vals = numeric_tokens(t["src_words"])
         grid_vals = numeric_tokens(" ".join(v or "" for row in t["grid"] for v in row).split())
         ok = Counter(grid_vals) == Counter(src_vals)
         allok += ok
-        note = "제목 상자일 수 있음" if looks_like_title_box(t["grid"], nums) else ""
+        note = labels["title_box"] if looks_like_title_box(t["grid"], nums) else ""
         chk.append([
             name, t["page"], t["mode"], len(t["grid"]), len(t["grid"][0]), len(nums), round(sum(nums), 6),
-            len(grid_vals), round(sum(grid_vals), 6), len(src_vals), round(sum(src_vals), 6), "OK" if ok else "확인 필요",
+            len(grid_vals), round(sum(grid_vals), 6), len(src_vals), round(sum(src_vals), 6), "OK" if ok else labels["needs_review"],
             "; ".join(f"{get_column_letter(c)}={round(v, 6):,}" for c, v in sorted(colsum.items())),
             note,
         ])

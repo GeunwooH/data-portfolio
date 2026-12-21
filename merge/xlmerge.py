@@ -27,7 +27,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.6"
+__version__ = "0.1.7"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -66,6 +66,44 @@ LABELS = {
         "unmapped": "Unmapped columns",
         "bad_number": "not a number", "bad_date": "not a date", "missing": "missing value",
         "title_rows": "Title rows skipped", "total_row": "Possible total row: {!r} (merging would count it twice)",
+    },
+}
+
+
+MESSAGES = {
+    "ko": {
+        "encoding": "{}: 글자 인코딩을 읽지 못했습니다 (UTF-8, CP949, BOM이 있는 UTF-16만 지원)",
+        "missing": "{}: 파일이 없습니다",
+        "excel": "{}: 엑셀 파일로 열지 못했습니다 ({})",
+        "format": "{}: 지원하지 않는 형식입니다 (.csv .tsv .txt .xlsx .xlsm)",
+        "no_files": "합칠 파일이 없습니다",
+        "json": "규칙 파일이 올바른 JSON이 아닙니다: {}",
+        "object": "규칙은 JSON 객체여야 합니다",
+        "unknown": "규칙에 모르는 키가 있습니다: {}",
+        "type": "types.{}: number, date, text 중 하나여야 합니다",
+        "empty": "읽을 행이 없습니다. 빈 파일이거나 머리글 줄만 있습니다: {}",
+        "sum": "sum에 적은 열이 없습니다: {}",
+        "dedupe": "중복 기준 열이 없습니다: {}",
+        "group": "group_by 열이 없습니다: {}",
+        "output": "OUT은 .xlsx 파일이어야 합니다",
+        "error": "오류",
+    },
+    "en": {
+        "encoding": "{}: unsupported encoding (expected UTF-8, CP949 or UTF-16 with BOM)",
+        "missing": "{}: file not found",
+        "excel": "{}: could not open Excel file ({})",
+        "format": "{}: unsupported file format (.csv .tsv .txt .xlsx .xlsm)",
+        "no_files": "No files to merge",
+        "json": "Invalid JSON in rules file: {}",
+        "object": "Rules must be a JSON object",
+        "unknown": "Unknown rule keys: {}",
+        "type": "types.{}: expected number, date or text",
+        "empty": "No rows to read. Files are empty or contain only headers: {}",
+        "sum": "Missing columns for sum: {}",
+        "dedupe": "Missing deduplication columns: {}",
+        "group": "Missing columns for group_by: {}",
+        "output": "OUT must be an .xlsx file",
+        "error": "error",
     },
 }
 
@@ -140,7 +178,7 @@ def is_blank(row):
     return all(v is None or (isinstance(v, str) and v.strip() == "") for v in row)
 
 
-def decode(raw, name):
+def decode(raw, name, *, lang="ko"):
     encodings = ENCODINGS
     # The UTF-32 LE BOM starts with the same two bytes as the UTF-16 LE BOM.
     if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) and not raw.startswith(codecs.BOM_UTF32_LE):
@@ -150,7 +188,7 @@ def decode(raw, name):
             return raw.decode(enc), label
         except UnicodeDecodeError:
             continue
-    raise InputError(f"{name}: 글자 인코딩을 읽지 못했습니다 (UTF-8, CP949, BOM이 있는 UTF-16만 지원)")
+    raise InputError(MESSAGES[lang]["encoding"].format(name))
 
 
 def sniff_delimiter(line):
@@ -207,16 +245,16 @@ def _text_layout(text):
     return options[0] if len(options) == 1 else (fallback, 0)
 
 
-def read_file(path, *, title_rows=None):
+def read_file(path, *, title_rows=None, lang="ko"):
     p = Path(path)
     suffix = p.suffix.lower()
     if not p.is_file():
-        raise InputError(f"{p}: 파일이 없습니다")
+        raise InputError(MESSAGES[lang]["missing"].format(p))
     if suffix in XLSX_SUFFIXES:
         try:
             wb = load_workbook(p, data_only=True, read_only=True)
         except Exception as e:  # openpyxl raises many unrelated exception types on corrupt files
-            raise InputError(f"{p.name}: 엑셀 파일로 열지 못했습니다 ({type(e).__name__})") from e
+            raise InputError(MESSAGES[lang]["excel"].format(p.name, type(e).__name__)) from e
         sources = []
         for ws in wb.worksheets:
             rows = [(i, list(r)) for i, r in enumerate(ws.iter_rows(values_only=True), start=1) if r and not is_blank(r)]
@@ -229,8 +267,8 @@ def read_file(path, *, title_rows=None):
         wb.close()
         return sources
     if suffix not in CSV_SUFFIXES:
-        raise InputError(f"{p.name}: 지원하지 않는 형식입니다 (.csv .tsv .txt .xlsx .xlsm)")
-    text, enc = decode(p.read_bytes(), p.name)
+        raise InputError(MESSAGES[lang]["format"].format(p.name))
+    text, enc = decode(p.read_bytes(), p.name, lang=lang)
     delim, idx = _text_layout(text)
     rows = _text_rows(text, delim)
     skipped = [line for line, _ in itertools.islice(rows, idx)]
@@ -240,7 +278,7 @@ def read_file(path, *, title_rows=None):
     return [(p.name, enc, clean_header(header[1]), list(rows))] if header else []
 
 
-def expand_inputs(inputs, out):
+def expand_inputs(inputs, out, *, lang="ko"):
     files = []
     out_resolved = Path(out).resolve()
     for item in inputs:
@@ -252,26 +290,26 @@ def expand_inputs(inputs, out):
         else:
             files.append(p)
     if not files:
-        raise InputError("합칠 파일이 없습니다")
+        raise InputError(MESSAGES[lang]["no_files"])
     return files
 
 
-def load_rules(rules):
+def load_rules(rules, *, lang="ko"):
     if rules is None:
         return {}
     if isinstance(rules, (str, Path)):
         try:
             rules = json.loads(Path(rules).read_text(encoding="utf-8-sig"))
         except json.JSONDecodeError as e:
-            raise InputError(f"규칙 파일이 올바른 JSON이 아닙니다: {e}") from e
+            raise InputError(MESSAGES[lang]["json"].format(e)) from e
     if not isinstance(rules, dict):
-        raise InputError("규칙은 JSON 객체여야 합니다")
+        raise InputError(MESSAGES[lang]["object"])
     unknown = set(rules) - RULE_KEYS
     if unknown:
-        raise InputError(f"규칙에 모르는 키가 있습니다: {', '.join(sorted(unknown))}")
+        raise InputError(MESSAGES[lang]["unknown"].format(', '.join(sorted(unknown))))
     for k, v in rules.get("types", {}).items():
         if v not in ("number", "date", "text"):
-            raise InputError(f"types.{k}: number, date, text 중 하나여야 합니다")
+            raise InputError(MESSAGES[lang]["type"].format(k))
     return rules
 
 
@@ -279,8 +317,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
     if lang not in LABELS:
         raise InputError(f"Unsupported workbook language: {lang}")
     labels = LABELS[lang]
-    rules = load_rules(rules)
-    files = expand_inputs(inputs, out)
+    rules = load_rules(rules, lang=lang)
+    files = expand_inputs(inputs, out, lang=lang)
 
     alias, patterns, columns = {}, [], []
     for canon, aliases in rules.get("columns", {}).items():
@@ -295,7 +333,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
     sources, records, unmapped, empty = OrderedDict(), [], OrderedDict(), []
     for f in files:
         title_rows = {}
-        tables = read_file(f, title_rows=title_rows)
+        tables = read_file(f, title_rows=title_rows, lang=lang)
         if not tables:
             empty.append(Path(f).name)
         for name, enc, header, body in tables:
@@ -323,7 +361,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
                 sources[name]["rows"] += 1
 
     if not records:
-        raise InputError(f"읽을 행이 없습니다. 빈 파일이거나 머리글 줄만 있습니다: {', '.join(empty) or ', '.join(sources)}")
+        raise InputError(MESSAGES[lang]["empty"].format(', '.join(empty) or ', '.join(sources)))
 
     types = dict(rules.get("types", {}))
     for c in columns:
@@ -335,7 +373,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
             types[c] = "number"
     missing = [c for c in (rules.get("sum") or []) if c not in columns]
     if missing:
-        raise InputError(f"sum에 적은 열이 없습니다: {', '.join(missing)}")
+        raise InputError(MESSAGES[lang]["sum"].format(', '.join(missing)))
     sums = list(rules["sum"]) if rules.get("sum") else [c for c in columns if types.get(c) == "number"]
     required = rules.get("required", [])
 
@@ -360,7 +398,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
     key_cols = dedupe_on or rules.get("dedupe_on") or columns
     bad_keys = [c for c in key_cols if c not in columns]
     if bad_keys:
-        raise InputError(f"중복 기준 열이 없습니다: {', '.join(bad_keys)}")
+        raise InputError(MESSAGES[lang]["dedupe"].format(', '.join(bad_keys)))
     seen, kept, dups = {}, [], []
     for r in records:
         key = tuple(_key(r["values"].get(c)) for c in key_cols)
@@ -394,7 +432,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
         gb = [gb] if isinstance(gb, str) else list(gb)
         bad = [c for c in gb if c not in columns]
         if bad:
-            raise InputError(f"group_by 열이 없습니다: {', '.join(bad)}")
+            raise InputError(MESSAGES[lang]["group"].format(', '.join(bad)))
         agg = OrderedDict()
         for r in sorted(kept, key=lambda r: tuple(str(r["values"].get(c) or "") for c in gb)):
             a = agg.setdefault(tuple(r["values"].get(c) for c in gb), {"n": 0, **{s: Decimal(0) for s in sums}})
@@ -536,7 +574,7 @@ def main(argv=None):
     ap.add_argument("--rules", help="열 이름 맞춤·형식·중복 기준을 적은 JSON 파일")
     ap.add_argument("--dedupe-on", help="중복을 판단할 열 (쉼표로 구분). 기본은 모든 열")
     ap.add_argument("--no-dedupe", action="store_true", help="중복 행을 지우지 않음")
-    ap.add_argument("--lang", choices=LABELS, default="ko", help="시트 이름과 머리글 언어 / workbook labels (default: ko)")
+    ap.add_argument("--lang", choices=LABELS, default="ko", help="시트 이름, 머리글과 오류 메시지 언어 / workbook labels and errors (default: ko)")
     ap.add_argument("--json", action="store_true", help="검산 결과를 JSON으로 출력")
     ap.add_argument("--version", action="version", version=f"xlmerge-checksum {__version__}")
     for stream in (sys.stdout, sys.stderr):
@@ -544,13 +582,13 @@ def main(argv=None):
             stream.reconfigure(errors="replace")
     a = ap.parse_args(argv)
     if not a.out.lower().endswith(".xlsx"):
-        ap.error("OUT은 .xlsx 파일이어야 합니다")
+        ap.error(MESSAGES[a.lang]["output"])
     try:
         rep = merge(a.inputs, a.out, rules=a.rules,
                     dedupe_on=[c.strip() for c in a.dedupe_on.split(",")] if a.dedupe_on else None,
                     dedupe=not a.no_dedupe, lang=a.lang)
     except InputError as e:
-        print(f"xlmerge: 오류: {e}", file=sys.stderr)
+        print(f"xlmerge: {MESSAGES[a.lang]['error']}: {e}", file=sys.stderr)
         return 2
     if a.json:
         print(json.dumps(rep, ensure_ascii=False, default=str))
