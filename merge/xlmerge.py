@@ -26,7 +26,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -72,6 +72,10 @@ DASHES = {"-", "–", "—", "－"}
 def is_dash(v):
     """A lone dash is how Korean public data writes "none"; it should not turn a number column into text."""
     return isinstance(v, str) and v.strip() in DASHES
+
+
+# A per-file total row (합계/소계/총계/계/Total) counts its numbers twice once files are stacked.
+TOTAL_RE = re.compile(r"^\s*(합\s*계|소\s*계|총\s*계|총\s*합\s*계|계|total|sub\s*total|grand\s*total)\s*:?\s*$", re.I)
 
 
 def looks_like_code(v):
@@ -267,6 +271,9 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
 
     for r in records:
         vals = r["values"]
+        label = next((v for v in vals.values() if isinstance(v, str) and v.strip()), "")
+        if TOTAL_RE.match(label) and any(types.get(c) == "number" and vals.get(c) not in (None, "") for c in columns):
+            r["notes"].append(f"합계 행일 수 있음: {label.strip()!r} (합치면 숫자가 두 번 더해집니다)")
         for c in columns:
             t = types.get(c)
             if t not in ("number", "date") or is_dash(vals.get(c)):
