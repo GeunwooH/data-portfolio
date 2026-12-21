@@ -27,7 +27,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.8"
+__version__ = "0.1.9"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -339,6 +339,10 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
         if not tables:
             empty.append(Path(f).name)
         for name, enc, header, body in tables:
+            sources[name] = {"encoding": enc, "rows": 0, "title_rows": title_rows.get(name, [])}
+            if not body:
+                # A header-only file (or a note in a dropped folder) adds no rows, so it must not add columns.
+                continue
             mapping = []
             for h in header:
                 canon = alias.get(norm_key(h)) or next(
@@ -350,7 +354,6 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
                 if canon is None:
                     unmapped.setdefault(name, []).append(h)
                 mapping.append(canon)
-            sources[name] = {"encoding": enc, "rows": 0, "title_rows": title_rows.get(name, [])}
             for line, row in body:
                 rec = {}
                 for canon, v in zip(mapping, row):
