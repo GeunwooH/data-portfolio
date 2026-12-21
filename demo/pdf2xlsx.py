@@ -21,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.8"
+__version__ = "0.1.9"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -55,6 +55,25 @@ def clean(s):
         return ""
     s = s.replace("\x01", " ").replace("\u00a0", " ")
     return re.sub(r"[ \t]*\n[ \t]*", " ", s).strip() if len(s) < 40 else s.strip()
+
+
+def join_touching_numbers(words, max_gap=0.5):
+    """Join number pieces that pdfplumber split at a space although the glyphs touch ("4" + "12.6" -> "412.6")."""
+    out = []
+    for w in words:
+        prev = out[-1] if out else None
+        if (
+            prev is not None
+            and abs(w["top"] - prev["top"]) < 1
+            and w["x0"] - prev["x1"] <= max_gap
+            and re.fullmatch(r"\d+", prev["text"])
+            and parse_number(w["text"])
+            and parse_number(prev["text"] + w["text"])
+        ):
+            out[-1] = {**prev, "text": prev["text"] + w["text"], "x1": w["x1"]}
+        else:
+            out.append(w)
+    return out
 
 
 def numeric_tokens(words):
@@ -130,7 +149,7 @@ def text_tables(page):
         bbox = open_side_bbox(page, tb.bbox) if len(xs) >= 4 and len(ys) >= 4 else tb.bbox
         if bbox != tb.bbox:
             xs = sorted(set(xs) | {bbox[0], bbox[2]})
-        words = page.crop(bbox, strict=False).extract_words()
+        words = join_touching_numbers(page.crop(bbox, strict=False).extract_words())
         if len(xs) == 2:
             grid, merges = columns_from_words(page, tb.bbox, ys)
         else:
@@ -223,7 +242,7 @@ def place_words(words, xs, ys, cells):
 
 
 def columns_from_words(page, bbox, ys):
-    words = page.crop(bbox, strict=False).extract_words()
+    words = join_touching_numbers(page.crop(bbox, strict=False).extract_words())
     if not words:
         return [], []
     x0, x1 = int(bbox[0]), int(bbox[2]) + 1
