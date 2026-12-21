@@ -128,5 +128,15 @@ pre code{background:none;padding:0}
 </ol>
 </div>
 <p>합친 뒤 숫자 합계까지 맞추는 방법은 <a href="merge-check-totals.html">여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법</a>에, 열 구성이 다른 공공 CSV를 합치는 예는 <a href="public-csv-merge.html">공공데이터 CSV 여러 개를 하나로 합치기</a>에 정리했습니다. 도구 없이 pandas만으로 파일마다 인코딩을 골라 읽는 코드와 <code>latin1</code> 함정은 <a href="https://velog.io/@geunwooh/CSV-%EC%97%AC%EB%9F%AC-%EA%B0%9C-%ED%95%A9%EC%B9%A0-%EB%95%8C-%ED%95%9C%EA%B8%80-%EA%B9%A8%EC%A7%90-%ED%8C%8C%EC%9D%BC%EB%A7%88%EB%8B%A4-%EC%9D%B8%EC%BD%94%EB%94%A9%EC%9D%B4-%EB%8B%A4%EB%A5%BC-%EB%95%8C-pandas%EB%A1%9C-%ED%95%A9%EC%B9%98%EB%8A%94-%EB%B2%95">velog 글</a>에 따로 적었습니다.</p>
+<hr>
+
+<div lang="en">
+<h1>Broken Korean text when merging CSVs: per-file encodings</h1>
+<p>Korean CSVs are usually saved as CP949 (Windows Excel's default "CSV") or UTF-8 (web, Mac, Python, Google Sheets). Opening one with the wrong encoding turns Hangul into garbage, and the file itself is fine. I downloaded 18 CSVs from Korea's public data portal (data.go.kr) on 2026-12-21 and checked the bytes. 16 were CP949 and 2 were UTF-8 with a BOM, even though some of them are the same kind of dataset (pharmacy lists) from different cities.</p>
+<p><b>Concatenating them byte for byte breaks.</b> Joining 4 pharmacy CSVs (3 CP949, 1 UTF-8) with <code>copy *.csv all.csv</code> produced a file that neither encoding can read to the end. UTF-8 fails at the first byte, and CP949 fails at byte 31,028, right after the UTF-8 file begins. All four header lines also end up inside the data.</p>
+<p><b>What works:</b> detect the encoding per file, read it, and write one format. The <a href="merge/">merge page</a> (same code as <a href="https://github.com/GeunwooH/xlmerge-checksum">xlmerge-checksum</a>) first tries strict UTF-8, stripping a BOM if there is one, then falls back to CP949, and since v0.1.2 it also reads UTF-16 with a BOM, a fix from an outside contributor. If none of these fit, it stops instead of guessing. On the 18 files it picked the wrong encoding 0 times, including a 22 MB file with 227,102 rows.</p>
+<p><b>Result:</b> the 4 pharmacy files, which also had different column names, were mapped with a small rules file. 963 rows were read, 19 duplicates removed and 944 kept, and re-reading the saved sheet gave 944. The checksum sheet records the encoding used for each file. The inputs, <code>rules.json</code> and the result are linked above.</p>
+<p>Limits: files that were already saved with broken characters cannot be recovered, and you have to decide what counts as a duplicate. More on the checksum sheet: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
+</div>
 </div></body>
 </html>

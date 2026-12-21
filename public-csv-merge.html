@@ -113,5 +113,18 @@ pre code{background:none;padding:0}
 </ol>
 </div>
 <p>인코딩이 섞인 경우는 <a href="csv-korean-encoding-merge.html">CSV 한글 깨짐: 인코딩이 섞인 CSV 여러 개를 합치는 방법</a>에, 숫자 열 합계까지 맞추는 방법은 <a href="merge-check-totals.html">여러 엑셀 파일을 하나로 합칠 때 숫자가 맞는지 확인하는 방법</a>에 정리했습니다.</p>
+<hr>
+
+<div lang="en">
+<h1>Merging public CSVs whose columns differ by agency (public toilets example)</h1>
+<p>Korea's public data portal publishes the same topic separately for each agency. I merged three public-toilet CSVs: Yongin (50 rows, 5 columns), Hwaseong (88 rows, 9 columns, no address column) and Seoul Metro (304 rows, 36 columns, with trailing spaces in some headers and two empty rows at the end). All three were CP949.</p>
+<ol>
+<li><b>Plain concatenation</b> gave 459 lines, with the header repeated on lines 1, 52 and 141, and names, park counts and serial numbers mixed in the same column.</li>
+<li><b>Choose the output columns first</b> (name, address, location detail, managing agency, reference date) and map each file's headers to them in a rules file. Seoul Metro has a station name instead of a toilet name, and that mapping is a human decision. Header matching ignores spaces, brackets and underscores. The 31 unmapped Seoul Metro columns are listed on the checksum sheet, so you can see what was left out.</li>
+<li><b>Choose the duplicate key carefully.</b> Without the location-detail column, 64 Seoul Metro rows were dropped as duplicates. They were different toilets in the same station. With it, only 1 row was removed, and that one was an empty trailing row. Always open the duplicates sheet before trusting the count.</li>
+<li><b>Check the checksum sheet:</b> 442 rows read (50 + 88 + 304), 1 duplicate and 441 kept, and re-reading the saved sheet also gave 441. A blank-name row was kept and flagged for review instead of being deleted silently.</li>
+</ol>
+<p>Try it in the <a href="merge/">merge page</a> (runs in your browser, nothing is uploaded). Source: <a href="https://github.com/GeunwooH/xlmerge-checksum">xlmerge-checksum</a> (MIT). More on the checksum sheet: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
+</div>
 </div></body>
 </html>
