@@ -21,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.7"
+__version__ = "0.1.8"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -29,7 +29,7 @@ NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1
 def parse_number(s):
     if s is None:
         return None
-    t = s.strip().replace("\u00a0", " ")
+    t = re.sub(r"(?<=\d)\s*,\s*(?=\d)", ",", s.strip().replace("\u00a0", " "))
     if not t:
         return None
     m = NUM_RE.match(t)
@@ -58,8 +58,14 @@ def clean(s):
 
 
 def numeric_tokens(words):
-    out = []
+    joined = []
     for w in words:
+        if joined and re.match(r"^,\d{3}", w) and re.search(r"\d$", joined[-1]):
+            joined[-1] += w
+        else:
+            joined.append(w)
+    out = []
+    for w in joined:
         p = parse_number(w)
         if p and not p[1]:
             out.append(p[0])
