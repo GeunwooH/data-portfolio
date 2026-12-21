@@ -161,7 +161,9 @@ function showResult(m) {
   $("result").hidden = false;
   if (state.fromExample) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   $("go").disabled = false;
-  if (!rows.length && r.noText.length === r.pages.length)
+  if (!rows.length && r.noText.length < r.pages.length)
+    say("표를 찾지 못했습니다. 이 도구는 칸마다 선(괘선)이 그어진 표만 읽습니다. 은행 거래내역처럼 선 없이 글자만 줄 맞춰 놓은 PDF라면, 은행 사이트에서 엑셀(.xlsx)이나 CSV로 내려받는 메뉴를 먼저 찾아보세요. 표가 다른 쪽에 있다면 쪽 번호를 확인해 주세요. / No tables found. This tool reads tables drawn with cell lines. For line-free layouts such as many bank statements, look for an Excel/CSV download on the bank's site first, or check the page numbers.", true);
+  else if (!rows.length && r.noText.length === r.pages.length)
     say("이 PDF는 글자층이 없는 스캔본(사진)으로 보입니다. 브라우저 데모에는 글자 인식(OCR)이 없으니 명령줄 도구(--ocr)를 쓰거나 원본 PDF(글자를 선택할 수 있는 파일)를 구해 주세요. / This looks like a scanned (image-only) PDF. The browser demo has no OCR: use the command-line tool with --ocr, or find the original text PDF.", true);
   else say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요. / Done. Check the result below and download it.");
   window.demoLast = { seconds: m.seconds, result: r, bytes: m.bytes };
