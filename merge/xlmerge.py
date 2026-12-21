@@ -27,7 +27,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.7"
+__version__ = "0.1.8"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -300,6 +300,8 @@ def load_rules(rules, *, lang="ko"):
     if isinstance(rules, (str, Path)):
         try:
             rules = json.loads(Path(rules).read_text(encoding="utf-8-sig"))
+        except FileNotFoundError as e:
+            raise InputError(MESSAGES[lang]["missing"].format(rules)) from e
         except json.JSONDecodeError as e:
             raise InputError(MESSAGES[lang]["json"].format(e)) from e
     if not isinstance(rules, dict):

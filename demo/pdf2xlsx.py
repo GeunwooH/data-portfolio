@@ -22,7 +22,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.17"
+__version__ = "0.1.18"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -717,6 +717,11 @@ def main():
         else:
             detail = "the file is empty, damaged, or is not a valid PDF; check the input file"
         print(f"pdf2xlsx: cannot read input PDF: {detail}.", file=sys.stderr)
+        return 2
+    except ImportError:
+        print("pdf2xlsx: this PDF has scanned pages, and no OCR engine is installed; install ocrmac (macOS) "
+              "or pytesseract with tesseract, use --ocr off to skip them, or try the browser demo's OCR beta.",
+              file=sys.stderr)
         return 2
 
     wb = Workbook()

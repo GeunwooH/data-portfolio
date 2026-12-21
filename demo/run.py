@@ -1,4 +1,4 @@
-"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.17 + light-gray rule fix, pdf2xlsx-checksum#17).
+"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.18).
 
 pypdfium2 is only used to render pages for OCR, which Pyodide cannot do. The stub below hands
 pdf2xlsx the scanned page image taken out of the PDF instead, and pdf2xlsx.ocr_words is replaced by
