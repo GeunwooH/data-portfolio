@@ -146,9 +146,10 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 40px}
 <section class="card">
 <h2>2. 합치기</h2>
 <div class="row">
-<label class="opt">중복 기준 열 <input id="dedupe" type="text" placeholder="비우면 모든 열 (예: 주문번호)"></label>
-<label class="opt"><input id="nodedupe" type="checkbox"> 중복 지우지 않기</label>
+<label class="opt">중복 기준 열 / Duplicate key <input id="dedupe" type="text" placeholder="비우면 모든 열 / blank = all columns (예: 주문번호, order_id)"></label>
+<label class="opt"><input id="nodedupe" type="checkbox"> 중복 지우지 않기 / Keep duplicates</label>
 </div>
+<p class="small">고유번호 열이 없는 자료(날짜·지역·건수만 있는 기록)는 값이 같아도 다른 기록일 수 있어요. 그럴 때는 기준 열을 적거나 중복을 지우지 마세요. / Rows without an ID column can look identical and still be separate records; set a key column or keep duplicates.</p>
 <details id="rulesbox"><summary>열 이름 맞춤 규칙 (선택, JSON)</summary>
 <p class="small">파일마다 열 이름이 다르면 적어 주세요. 예: <code>{"columns": {"거래처": ["업체명", "고객"]}, "types": {"금액": "number"}}</code>. 비우면 이름이 같은 열끼리 합칩니다. 키 설명은 <a href="https://github.com/GeunwooH/xlmerge-checksum#규칙-파일-예-examplesrulesjson">README</a>에 있습니다.</p>
 <textarea id="rules" spellcheck="false" placeholder="{}"></textarea>
