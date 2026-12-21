@@ -118,5 +118,16 @@ pdf2xlsx examples/census-2024-tables.pdf census.xlsx
 <p>PDF 표 변환에서 가장 비싼 오류는 눈에 띄지 않는 오류입니다. 검산 시트는 숫자가 빠지거나 바뀐 경우를 표 단위로 바로 보여 주고, 스캔본처럼 자동으로 믿을 수 없는 결과에는 처음부터 <code>확인 필요</code>를 붙입니다. 표를 통째로 잘못 찾는 경우까지는 막지 못하므로, 행 제목 열과 합계 행 대조는 여전히 사람이 해야 합니다.</p>
 <p>도구, 시험 기록, 알려진 한계는 모두 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a>에 공개해 두었습니다. 잘못 옮겨지는 PDF가 있으면 이슈로 알려 주세요.</p>
 <p>직접 돌리기 번거롭거나 스캔본이라 사람의 검수가 필요하다면 <a href="./">작업 사례(포트폴리오)</a>를 보시거나 <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Contra에서 의뢰</a>하실 수 있습니다.</p>
+
+<hr>
+
+<div lang="en">
+<h1>Why a PDF-to-Excel conversion needs a checksum sheet</h1>
+<p>A wrong PDF-to-Excel result rarely looks wrong. A number with commas becomes text and drops out of SUM(), a merged cell shifts a value one column, and a scan reads 4,5,6 as 4,56. Excel flags none of these. So every conversion gets a checksum sheet. For each table it puts the count and sum of the numeric cells in Excel next to the count and sum of the numbers read straight from the PDF text inside the same table box. If both match, the row says <code>OK</code>; otherwise it says needs review.</p>
+<p><b>Measured on public PDFs</b> (details in <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/blob/main/ACCURACY.md">ACCURACY.md</a>): a 6-page quote (8/8 tables OK), an 84-page audit report (104/104 OK, 246 of 246 numbers matched, 2.0 s), census press-release pages 12-20 (7/7 OK, 902 of 902 numbers), and an unseen 43-page survey report (37/37 OK, 4.1 s, spot-checked by hand on the first 12 rows of the largest table only). Scans are never marked OK, because there is no text layer to compare against: 108 of 118 numbers (91.5%) were right on a noisy 200 dpi synthetic scan, and 114 of 118 (96.6%) at 300 dpi.</p>
+<p><b>Where OK was still wrong:</b> on Table 1 of the census release the checksum said 182 of 182, OK, while the year column was missing. The table had no left border, so the column fell outside the detected box and both sides of the check missed it. That is fixed now (206 of 206 with the year column). <a href="checksum-ok-but-column-missing.html">Full write-up</a>. A second case, numbers left as text, and what OK does and does not prove: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
+<p><b>What OK means:</b> nothing was lost or changed inside the detected table. It does not prove that the table was found completely or that values sit in the right cells, and it says nothing about scans. Check the row-label column and the column totals against the PDF.</p>
+<p>Try it in your browser without uploading anything: <a href="demo/">PDF table to Excel demo</a>. Source and CLI (MIT): <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a>. If you want it done and checked by a person: <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Contra</a>.</p>
+</div>
 </div></body>
 </html>

@@ -129,5 +129,20 @@ th{background:#f1f5f3}
 </ol>
 </div>
 <p>PDF 표를 엑셀로 옮길 때의 검산은 <a href="why-checksum-sheet.html">PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</a>에, 반복되는 취합을 맡기는 방법은 <a href="order/">주문 안내</a>에 정리했습니다.</p>
+
+<hr>
+
+<div lang="en">
+<h1>How to check that a merge of many Excel/CSV files kept every number</h1>
+<p>Merging files is easy. Checking afterwards that no row went missing or got counted twice is the part people skip. I merged 12 public monthly CSVs of birth registrations by province (Dec 2025 - Nov 2026, CP949 encoding, column names that change every month, and 18 rows per file dropping to 17 from July) and used the steps below.</p>
+<ol>
+<li><b>Write down each source's row count and numeric totals first.</b> Here: 211 rows, male 298,558, female 284,556, total 583,114.</li>
+<li><b>Recount the merged result per source file</b> (keep a source-file column, then use a pivot or SUMIF). The check is <code>source total - removed duplicates = merged total</code>. All four matched: 211 = 211, 298,558 = 298,558, 284,556 = 284,556, 583,114 = 583,114. If the changing monthly headers had not been mapped to one column, the row count would still be 211 while the total column sank far below 583,114, so check totals and not only rows.</li>
+<li><b>Keep removed duplicates on their own sheet</b>, with their file and row number, so the subtraction above can be checked and a person can look at them.</li>
+<li><b>Use total rows inside the data as a check.</b> Each month starts with a national row, so 583,114 counts every birth twice (the real 12-month figure is 291,557). For every month the provinces added up to the national row, for example 22,785 = 22,785 in Dec 2025.</li>
+<li><b>Look at items whose count is not 12.</b> Two provinces show 7 months and a new merged province shows 5, because the two merged in July 2026. The checksum is OK, but a yearly comparison needs a decision on those names.</li>
+</ol>
+<p>The <a href="merge/">merge page</a> does steps 2-3 for you in the browser (nothing is uploaded) and adds the checksum sheet. Merging the same 12 files in the browser and with the CLI gave 1,922 identical cells. Source (MIT): <a href="https://github.com/GeunwooH/xlmerge-checksum">github.com/GeunwooH/xlmerge-checksum</a>. Inputs and result: <a href="./#h">case H</a>. More on the checksum sheet, including two cases where it said OK and was wrong: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
+</div>
 </div></body>
 </html>
