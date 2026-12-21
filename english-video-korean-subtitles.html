@@ -92,5 +92,24 @@ th{background:#eef1f4}
 <p>자동 초안은 빠르고, 한 사람이 또박또박 말하는 영상이라면 거의 그대로 쓸 수 있습니다. 여러 사람이 말하거나 농담·관용구가 많은 영상은 자동 검사로 문제 자막을 찾고, 사람이 뜻과 줄 나눔을 고쳐야 합니다. 51초 영상에서 고친 시간은 약 5분이었습니다.</p>
 <p>결과 예시는 <a href="./#j">사례 J</a>(한국어·영어 자막 트랙 MP4, 자막을 새긴 MP4, 한국어 AI 더빙 MP4, SRT 파일)에 있습니다. 자막 작업을 맡기실 때는 <a href="order/">주문 안내</a>를 보세요.</p>
 <p>영상 출처: VOA Learning English 「At Thanksgiving, the Makings of a National Feast」, 「Some people around the office had some opinions about their favorite puns!」 (모두 <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>, 퍼블릭 도메인).</p>
+<hr>
+
+<div lang="en">
+<h1>English video to Korean subtitles: five things to fix after machine translation</h1>
+<p>Speech recognition and machine translation give you a Korean subtitle draft in seconds. Uploading it as is gives subtitles that flash by, three-line subtitles that cover the picture, and jokes that lose their meaning. I made drafts for two public-domain VOA Learning English videos and fixed whatever the automatic checks flagged.</p>
+<ul>
+<li><b>27-second news clip (one speaker):</b> 5 subtitles in the automatic draft, 0 issues.</li>
+<li><b>51-second interview clip (four speakers, four puns):</b> 5 issues among 13 draft subtitles, and 11 subtitles with 0 issues after about 5 minutes of hand fixes.</li>
+</ul>
+<p><b>Pipeline:</b> local speech recognition (whisper large-v3-turbo), removal of phantom lines in silence ("you", "Thank you."), translation with numbering kept and at most 18 characters per line and 2 lines, then automatic checks for overlaps, display times under 1 s or over 7 s, more than 12 characters per second, long lines and 3+ lines.</p>
+<ol>
+<li><b>One-word subtitles.</b> "below." (0.54 s) and "tamale." (0.92 s) became their own subtitles, and one translated to 11 characters in 0.5 s (22 per second), which nobody can read. Subtitles under 1 s are now merged into the previous one automatically.</li>
+<li><b>Three-line subtitles.</b> "Hi, it's Ashley. My favorite pun is never trust an atom." came out as three lines covering a third of the screen. The greeting was shortened to fit two lines.</li>
+<li><b>Lost puns.</b> "They make up everything" plays on two meanings, and the machine translation kept only one. It was rewritten so both meanings show in Korean, and the same was done for "Thanks for nothing" and "hot tamale". A person still does this part.</li>
+<li><b>Sentences split across subtitles.</b> Korean puts the verb last, so the first half of a split sentence means nothing on its own. Each subtitle was rewritten as a complete sentence.</li>
+<li><b>Burned-in English captions.</b> Korean subtitles at the default bottom position overlap them. In case J they sit just above the English band, or they ship as a switchable track instead.</li>
+</ol>
+<p>Results (MP4 with Korean and English subtitle tracks, burned-in MP4, Korean AI dub, SRT files) are in <a href="./#j">case J</a>. Sources: VOA Learning English on <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>, public domain.</p>
+</div>
 </div></body>
 </html>
