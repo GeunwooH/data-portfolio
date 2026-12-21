@@ -5,7 +5,7 @@ from openpyxl import load_workbook
 import xlmerge
 
 
-def merge_files(paths, rules_text, dedupe_on, no_dedupe):
+def merge_files(paths, rules_text, dedupe_on, no_dedupe, lang="ko"):
     out = "/tmp/out.xlsx"
     try:
         rules = json.loads(rules_text) if rules_text.strip() else None
@@ -14,11 +14,13 @@ def merge_files(paths, rules_text, dedupe_on, no_dedupe):
     try:
         report = xlmerge.merge(paths, out, rules=rules,
                                dedupe_on=[c.strip() for c in dedupe_on.split(",") if c.strip()] or None,
-                               dedupe=not no_dedupe)
+                               dedupe=not no_dedupe, lang=lang)
     except xlmerge.InputError as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
+    labels = xlmerge.LABELS[lang]
     wb = load_workbook(out, read_only=True)
-    checksum = [list(r) for r in wb["검산"].iter_rows(values_only=True)]
-    preview = [list(r) for r in wb["취합"].iter_rows(max_row=11, values_only=True)]
+    checksum = [list(r) for r in wb[labels["checksum"]].iter_rows(values_only=True)]
+    preview = [list(r) for r in wb[labels["merged"]].iter_rows(max_row=11, values_only=True)]
+    wb.close()
     return json.dumps({"report": report, "sheets": wb.sheetnames, "checksum": checksum, "preview": preview,
                        "version": xlmerge.__version__}, ensure_ascii=False, default=str)
