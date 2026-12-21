@@ -36,10 +36,15 @@ self.onmessage = async (e) => {
       py.FS.writeFile("/tmp/in.pdf", new Uint8Array(msg.bytes));
       const n = py.runPython("run.page_count('/tmp/in.pdf')");
       postMessage({ type: "count", pages: n });
+    } else if (msg.type === "scans") {
+      py.globals.set("ARGS", py.toPy([msg.pages || ""]));
+      const found = JSON.parse(py.runPython("run.scan_images('/tmp/in.pdf', ARGS[0])"));
+      const images = found.pages.map((p) => py.FS.readFile(`/tmp/scan-${p}.png`));
+      postMessage({ type: "scans", ...found, images }, images.map((b) => b.buffer));
     } else if (msg.type === "convert") {
       const t0 = performance.now();
-      py.globals.set("ARGS", py.toPy([msg.pages || "", !!msg.singleSheet, !!msg.unruled]));
-      const out = py.runPython("run.convert('/tmp/in.pdf', '/tmp/out.xlsx', ARGS[0], ARGS[1], ARGS[2])");
+      py.globals.set("ARGS", py.toPy([msg.pages || "", !!msg.singleSheet, !!msg.unruled, msg.words ? JSON.stringify(msg.words) : ""]));
+      const out = py.runPython("run.convert('/tmp/in.pdf', '/tmp/out.xlsx', ARGS[0], ARGS[1], ARGS[2], ARGS[3])");
       const bytes = py.FS.readFile("/tmp/out.xlsx");
       postMessage({ type: "done", result: JSON.parse(out), bytes, seconds: (performance.now() - t0) / 1000 }, [bytes.buffer]);
     }
