@@ -80,6 +80,10 @@ hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
 
 <figure><img src="img/i-checksum.png" alt="v0.1.8 검산 시트: 표 3개 모두 OK, 복수예비가격 표의 숫자 셀 수 15 = 토큰 수 15" loading="lazy"><figcaption>고친 뒤 검산 시트와 개찰순위표 (공개본은 대표자명·사업자번호 일부를 가림)</figcaption></figure>
 
+<h2>같은 날 또 나온 같은 유형: 미국 인구조사국 PDF의 <code>4 12.6</code></h2>
+<p>처음 보는 영어 공개 PDF(미국 인구조사국 「New Residential Construction, November 2026」 7쪽)를 넣어 보니, 표 12개 검산이 모두 OK인데 <code>412.6</code>이 <code>4 12.6</code>처럼 글자로 남은 칸이 82개였습니다. 이번에는 쉼표가 아니라, PDF가 첫 자리 뒤에 실제 공백 문자를 넣고 나머지 글자를 붙여(간격 -0.08pt) 그린 탓이었습니다. 단서는 이번에도 같았습니다. 한 표의 숫자 셀 수가 289, 표 숫자 토큰 수가 325였습니다.</p>
+<p><a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.9">v0.1.9</a>는 간격이 0.5pt 이하인 숫자 조각만 한 숫자로 붙입니다. 글자로 남은 칸은 0개가 되었고, 이 글의 개찰결과표를 포함한 기존 시험 PDF 8개는 셀 하나까지 같았습니다. 브라우저 데모도 v0.1.9로 바꿈고, 같은 PDF의 검산 표가 명령줄 결과와 같았습니다(<a href="https://github.com/GeunwooH/pdf2xlsx-checksum/issues/3">이슈 #3</a>).</p>
+
 <h2>남은 한계</h2>
 <div class="box">
 <p>표 위의 요약 상자에서 첫 칸(기초금액 <code>1,855,909</code>)은 머리글로 보고 글자로 둡니다. 숫자 셀 수(2)와 토큰 수(3)가 다른 이유가 이것입니다. 납품할 때는 이런 요약 상자를 사람이 숫자로 정리합니다.</p>
@@ -94,6 +98,7 @@ hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
 <p>A one-page public bid-result PDF (IBK Service, 2025 cleaning supplies) converted into 3 sheets, and the checksum said <b>OK</b> for all 3 tables. Yet seven cells of the reserve-price table held text like <code>1 ,850,582</code>: the PDF draws the first digit apart from the rest, so extraction yields <code>1</code> and <code>,850,582</code>.</p>
 <p><b>Why the checksum missed it:</b> it counts numbers on both sides the same way, and neither side could read that value as a number. The hint was there: "numeric cells" (8) was lower than "numeric tokens" (15) for that table.</p>
 <p><b>Fix:</b> <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.8">v0.1.8</a> joins a space around a thousands comma and counts a split <code>1</code> <code>,850,582</code> as one number. Four other PDFs produce identical cells to v0.1.7; the browser demo now runs v0.1.8 and matches the CLI cell for cell.</p>
+<p><b>Same day, same pattern:</b> a US Census Bureau PDF showed 12 of 12 OK while 82 cells held text like <code>4 12.6</code> (412.6, drawn with a real space between touching glyphs). <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.9">v0.1.9</a> joins pieces with a gap of 0.5 pt or less, and 8 earlier test PDFs are unchanged (<a href="https://github.com/GeunwooH/pdf2xlsx-checksum/issues/3">#3</a>).</p>
 <p><b>Takeaway:</b> besides OK, open any table where numeric cells are fewer than numeric tokens. Result file: <a href="./#i">case I</a>.</p>
 <p>Both OK-but-wrong cases and what OK does and does not prove, in one English article: <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>.</p>
 </div></body>
