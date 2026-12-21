@@ -21,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.10"
+__version__ = "0.1.11"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -504,19 +504,34 @@ def main():
     a = ap.parse_args()
 
     found = []
-    with pdfplumber.open(a.pdf) as pdf:
-        doc = pdfium.PdfDocument(a.pdf)
-        for pi in parse_pages(a.pages, len(pdf.pages)):
-            page = pdf.pages[pi]
-            has_text = len((page.extract_text() or "").strip()) >= 30
-            if a.ocr == "force" or (a.ocr == "auto" and not has_text):
-                pil = doc[pi].render(scale=a.dpi / 72).to_pil()
-                ts = ocr_tables(pil, a.lang)
-            else:
-                ts = text_tables(page)
-            for t in ts:
-                t["page"] = pi + 1
-                found.append(t)
+    try:
+        with pdfplumber.open(a.pdf) as pdf:
+            doc = pdfium.PdfDocument(a.pdf)
+            for pi in parse_pages(a.pages, len(pdf.pages)):
+                page = pdf.pages[pi]
+                has_text = len((page.extract_text() or "").strip()) >= 30
+                if a.ocr == "off" and not has_text:
+                    print(
+                        f"pdf2xlsx: page {pi + 1} appears to be scanned (no text layer); "
+                        "try --ocr auto or --ocr force.",
+                        file=sys.stderr,
+                    )
+                if a.ocr == "force" or (a.ocr == "auto" and not has_text):
+                    pil = doc[pi].render(scale=a.dpi / 72).to_pil()
+                    ts = ocr_tables(pil, a.lang)
+                else:
+                    ts = text_tables(page)
+                for t in ts:
+                    t["page"] = pi + 1
+                    found.append(t)
+    except pdfplumber.utils.exceptions.PdfminerException as exc:
+        message = str(exc).lower()
+        if "password" in message or "encrypt" in message:
+            detail = "the PDF is password-protected; remove the password and try again"
+        else:
+            detail = "the file is empty, damaged, or is not a valid PDF; check the input file"
+        print(f"pdf2xlsx: cannot read input PDF: {detail}.", file=sys.stderr)
+        return 2
 
     wb = Workbook()
     chk = wb.active
