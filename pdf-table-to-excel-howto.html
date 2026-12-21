@@ -103,5 +103,19 @@ pre code{background:none;padding:0}
 </ol>
 </div>
 <p>검산 시트가 무엇을 잡고 무엇을 못 잡는지는 <a href="why-checksum-sheet.html">PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</a>에 더 자세히 정리했습니다.</p>
+
+<hr>
+
+<div lang="en">
+<h1>Three ways to get a PDF table into Excel, and how to check the numbers afterwards</h1>
+<p>I moved the same public PDF (two pages of Statistics Korea's 2024 census release, both with multi-row merged headers) into Excel three ways.</p>
+<ol>
+<li><b>Copy and paste</b> gives one line of text per row. Text to Columns splits the number rows, but the merged header ("2023" spanning four columns) is lost, so the columns shift. That is fine for one small table and slow for many.</li>
+<li><b>Excel 365 "Get Data &gt; From PDF"</b> (Windows, Power Query) reads the structure well. Merged headers turn into Column1, Column2 and some numeric columns arrive as text, so you fix the types in the editor. Excel for Mac and Excel 2016 and older do not have this menu.</li>
+<li><b>A converter with a checksum sheet</b> (<a href="demo/">browser demo</a>, same code as <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a>) gives one sheet per table with merged headers kept and 51,775-style numbers stored as numbers, in 0.89 s for the two pages on the CLI (Apple M4). The checksum sheet adds one line per table: table 1 had 206 numbers with a sum of 3,048,647.8, and table 2 had 351 numbers with a sum of 626,659.9. Both matched the PDF text exactly.</li>
+</ol>
+<p><b>Limits:</b> the check compares the count and the sum of the numbers, so a number moved to the wrong cell keeps the same sum and goes unnoticed. It also said OK once while a whole column was missing, and once while seven numbers were left as text. Both cases are in <a href="https://dev.to/geunwooh/a-checksum-sheet-for-pdf-to-excel-and-csv-merges-5fbg">A checksum sheet for PDF-to-Excel and CSV merges</a>. Only PDFs with a text layer work in the browser, so scans need the CLI's OCR. Tables without ruling lines can split or merge rows. The page downloads about 20 MB the first time, and your file is never uploaded.</p>
+<p>Whichever way you convert, compare the count and the sum of the numbers in each table with the source, and still check the row and column layout once by eye.</p>
+</div>
 </div></body>
 </html>
