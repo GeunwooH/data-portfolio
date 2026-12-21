@@ -30,8 +30,8 @@ worker.onmessage = (e) => {
   }
   if (m.type === "done") showResult(m);
   if (m.type === "error") {
-    const notPdf = /PdfminerException|PDFSyntaxError|No \/Root|PSEOF/.test(m.message);
-    say(notPdf ? "PDF로 읽을 수 없는 파일입니다. 파일이 손상됐거나 암호가 걸려 있는지 확인해 주세요. / Not a readable PDF (damaged or password-protected?)." : `변환하지 못했습니다 / Conversion failed: ${m.message.trim().split("\n").pop()}`, true);
+    console.warn("pdf2xlsx demo error:", m.message);
+    say(explain(m.message), true);
     $("go").disabled = !state.pages;
     if (!state.pages) $("fileinfo").textContent = `${state.name}: 열 수 없음 / cannot open`;
     window.demoLast = { error: m.message };
@@ -44,7 +44,38 @@ worker.onerror = (e) => {
 };
 worker.postMessage({ type: "boot" });
 
+// Engine errors are Python exceptions; show what happened and what to try, never the trace.
+function explain(message) {
+  if (/PDFPasswordIncorrect|PDFEncryptionError|password/i.test(message))
+    return "암호가 걸린 PDF입니다. PDF 뷰어에서 암호를 푼 뒤(인쇄 → PDF로 저장) 다시 올려 주세요. / This PDF is password-protected. Remove the password (e.g. Print → Save as PDF) and upload it again.";
+  if (/PdfminerException|PDFSyntaxError|No \/Root|PSEOF|PDFNoValidXRef/.test(message))
+    return "PDF로 읽을 수 없는 파일입니다. 내려받기가 끊겼거나 파일이 손상됐을 수 있습니다. 원본을 다시 내려받아 올려 주세요. / This file cannot be read as a PDF (incomplete download or damaged). Download the original again and retry.";
+  return "이 PDF를 변환하지 못했습니다. 다른 쪽만 골라 다시 해 보고, 계속 안 되면 GitHub 이슈로 파일 종류를 알려 주세요. / Could not convert this PDF. Try fewer pages; if it keeps failing, please open a GitHub issue describing the file.";
+}
+
+// Checked before the engine sees the bytes: empty files and non-PDFs renamed to .pdf (or the other way round).
+function rejectFile(name, buffer) {
+  const head = new TextDecoder("latin1").decode(new Uint8Array(buffer, 0, Math.min(1024, buffer.byteLength)));
+  if (!buffer.byteLength) return `${name}은(는) 빈 파일(0바이트)입니다. 저장이 끝났는지 확인하고 다시 올려 주세요. / ${name} is empty (0 bytes). Check that it finished saving and upload it again.`;
+  if (!head.includes("%PDF-")) {
+    const kind = /\.(xlsx|xls|csv|tsv|txt)$/i.test(name) ? " 엑셀·CSV는 합치기 페이지(../merge/)에서 쓸 수 있습니다. / Excel and CSV files go to the merge page (../merge/)." : "";
+    return `${name}은(는) PDF 파일이 아닙니다(확장자와 내용이 다릅니다). 원본 PDF를 골라 주세요. / ${name} is not a PDF (its contents do not match). Choose the original PDF.${kind}`;
+  }
+  return "";
+}
+
 async function useFile(name, buffer, autoConvert = false) {
+  const bad = rejectFile(name, buffer);
+  if (bad) {
+    state.name = "";
+    state.pages = 0;
+    $("go").disabled = true;
+    $("result").hidden = true;
+    $("fileinfo").textContent = `${name}: 열 수 없음 / cannot open`;
+    say(bad, true);
+    window.demoLast = { error: bad };
+    return;
+  }
   state.name = name;
   state.autoConvert = autoConvert;
   state.fromExample = autoConvert;
@@ -69,7 +100,10 @@ drop.addEventListener("drop", async (e) => {
   drop.classList.remove("over");
   const f = [...e.dataTransfer.files].find((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
   if (f) useFile(f.name, await f.arrayBuffer());
-  else say("PDF 파일만 넣을 수 있습니다. / PDF files only.", true);
+  else {
+    const names = [...e.dataTransfer.files].map((x) => x.name).join(", ");
+    say(`PDF 파일만 넣을 수 있습니다(넣은 파일: ${names}). 엑셀·CSV는 합치기 페이지(../merge/)를 쓰세요. / PDF files only (got: ${names}). For Excel/CSV use the merge page (../merge/).`, true);
+  }
 });
 for (const b of document.querySelectorAll("[data-example]")) {
   b.addEventListener("click", async () => {
@@ -127,6 +161,8 @@ function showResult(m) {
   $("result").hidden = false;
   if (state.fromExample) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   $("go").disabled = false;
-  say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요. / Done. Check the result below and download it.");
+  if (!rows.length && r.noText.length === r.pages.length)
+    say("이 PDF는 글자층이 없는 스캔본(사진)으로 보입니다. 브라우저 데모에는 글자 인식(OCR)이 없으니 명령줄 도구(--ocr)를 쓰거나 원본 PDF(글자를 선택할 수 있는 파일)를 구해 주세요. / This looks like a scanned (image-only) PDF. The browser demo has no OCR: use the command-line tool with --ocr, or find the original text PDF.", true);
+  else say("완료되었습니다. 아래에서 결과를 확인하고 내려받으세요. / Done. Check the result below and download it.");
   window.demoLast = { seconds: m.seconds, result: r, bytes: m.bytes };
 }

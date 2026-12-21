@@ -1,4 +1,4 @@
-"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.7).
+"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.10).
 
 pypdfium2 is only used to render pages for OCR. OCR is not available in the
 browser, so the module is replaced by a stub and the CLI runs with --ocr off.

@@ -21,7 +21,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.9"
+__version__ = "0.1.10"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -432,12 +432,26 @@ BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 HEAD = PatternFill("solid", fgColor="E8EEF7")
 
 
+YEAR_RE = re.compile(r"(19|20)\d{2}(\.\d{1,2})?")
+
+
+def first_row_is_data(row):
+    """A table box that continues a header box above it starts with a data row (e.g. 'C. 제조업 537,580 504,728').
+
+    Year-only rows (2023, 2025.5) stay headers.
+    """
+    filled = [clean(v) for v in row if v and clean(v)]
+    nums = [v for v in filled if parse_number(v)]
+    return len(nums) >= 2 and len(nums) * 2 > len(filled) and not all(YEAR_RE.fullmatch(v) for v in nums)
+
+
 def write_table(ws, t, top=1):
     nums, colsum = [], {}
+    head = None if first_row_is_data(t["grid"][0]) else top
     for r, row in enumerate(t["grid"], start=top):
         for c, val in enumerate(row, start=1):
             cell = ws.cell(row=r, column=c)
-            p = parse_number(val) if r > top else None
+            p = parse_number(val) if r != head else None
             if p:
                 cell.value = p[0]
                 cell.number_format = "0.0%" if p[1] else ("#,##0" if isinstance(p[0], int) else "#,##0.##")
@@ -448,7 +462,7 @@ def write_table(ws, t, top=1):
                 cell.value = val or None
             cell.border = BORDER
             cell.alignment = Alignment(wrap_text=True, vertical="center")
-            if r == top:
+            if r == head:
                 cell.font = Font(bold=True)
                 cell.fill = HEAD
     for r0, c0, r1, c1 in t["merges"]:

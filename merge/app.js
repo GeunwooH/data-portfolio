@@ -21,13 +21,29 @@ worker.onmessage = (e) => {
     if (!state.pending) say(`엔진 준비 완료 (${m.seconds.toFixed(1)}초). 파일을 고르세요. / Ready (${m.seconds.toFixed(1)} s). Choose files.`);
   }
   if (m.type === "done") showResult(m);
-  if (m.type === "error") fail(`합치지 못했습니다 / Merge failed: ${m.message.trim().split("\n").pop()}`);
+  if (m.type === "error") {
+    console.warn("xlmerge demo error:", m.message);
+    fail("파일을 합치지 못했습니다. 파일을 하나씩 넣어 어느 파일에서 막히는지 확인하고, 계속 안 되면 GitHub 이슈로 알려 주세요. / Could not merge these files. Try them one at a time to find the one that fails; if it keeps failing, please open a GitHub issue.");
+  }
 };
 worker.onerror = (e) => {
   e.preventDefault();
   fail(`엔진을 불러오지 못했습니다 / Could not load the engine: ${e.message || "네트워크를 확인해 주세요 / check your network"}`);
 };
 worker.postMessage({ type: "boot" });
+
+// xlmerge.InputError messages are Korean; add what to try and an English line for each known case.
+const HINTS = [
+  [/읽을 행이 없습니다/, "내용이 있는 파일인지 열어 보고 다시 올려 주세요.", "No data rows: the file is empty or has only a header. Open it to check, then upload again."],
+  [/인코딩/, "엑셀에서 'CSV UTF-8'로 다시 저장해 올려 주세요.", "Unknown text encoding. Re-save it from Excel as 'CSV UTF-8' and upload again."],
+  [/엑셀 파일로 열지 못했습니다/, "암호가 걸렸거나 손상된 파일일 수 있습니다. 엑셀에서 열어 암호를 푼 뒤 .xlsx로 다시 저장해 주세요.", "Could not open as Excel (password-protected or damaged?). Open it in Excel, remove the password and save as .xlsx."],
+  [/열이 없습니다/, "규칙이나 중복 기준에 적은 열 이름이 파일 머리글과 같은지 확인해 주세요.", "A column named in the rules or the duplicate key is not in the files. Check the spelling against the header row."],
+  [/규칙/, "규칙 칸을 비우면 규칙 없이 합칩니다.", "The rules JSON is not valid. Clear the rules box to merge without rules."],
+];
+function explainInput(msg) {
+  const h = HINTS.find(([re]) => re.test(msg));
+  return h ? `${msg} ${h[1]} / ${h[2]}` : `${msg} / Input error (see the Korean message above).`;
+}
 
 function fail(text) {
   say(text, true);
@@ -53,17 +69,32 @@ $("files").addEventListener("click", (e) => {
 async function addFiles(list) {
   const picked = [...list];
   const bad = picked.filter((f) => !ACCEPT.test(f.name));
+  const empty = picked.filter((f) => ACCEPT.test(f.name) && !f.size);
   if (state.fromExample) {
     state.files = [];
     $("rules").value = "";
   }
-  for (const f of picked.filter((f) => ACCEPT.test(f.name))) {
+  for (const f of picked.filter((f) => ACCEPT.test(f.name) && f.size)) {
     state.files = state.files.filter((x) => x.name !== f.name);
     state.files.push({ name: f.name, bytes: await f.arrayBuffer() });
   }
   state.fromExample = false;
   renderFiles();
-  if (bad.length) say(`엑셀·CSV가 아닌 파일은 뺐습니다 / Skipped non Excel/CSV files: ${bad.map((f) => f.name).join(", ")}`, true);
+  const notes = [];
+  if (bad.length) {
+    const names = bad.map((f) => f.name).join(", ");
+    const pdf = bad.some((f) => /\.pdf$/i.test(f.name)) ? " PDF 표는 PDF 변환 데모(../demo/)에서 엑셀로 바꾼 뒤 넣으세요. / Convert PDF tables first with the PDF demo (../demo/)." : "";
+    const xls = bad.some((f) => /\.xls$/i.test(f.name)) ? " .xls는 엑셀에서 .xlsx로 다시 저장해 주세요. / Re-save .xls files as .xlsx in Excel." : "";
+    notes.push(`엑셀·CSV(.xlsx .xlsm .csv .tsv .txt)가 아닌 파일은 뺐습니다: ${names}. / Skipped files that are not Excel/CSV: ${names}.${pdf}${xls}`);
+  }
+  if (empty.length) {
+    const names = empty.map((f) => f.name).join(", ");
+    notes.push(`빈 파일(0바이트)은 뺐습니다: ${names}. 저장이 끝났는지 확인해 주세요. / Skipped empty (0-byte) files: ${names}. Check that they finished saving.`);
+  }
+  if (notes.length) {
+    say(notes.join(" "), true);
+    window.mergeLast = { error: notes.join(" ") };
+  }
   else if (state.files.length) say(`파일 ${state.files.length}개를 골랐습니다. 합치기를 누르세요. / ${state.files.length} files chosen. Press merge.`);
 }
 
@@ -127,7 +158,7 @@ function showResult(m) {
   state.pending = null;
   $("go").disabled = false;
   const r = m.result;
-  if (r.error) return fail(r.error);
+  if (r.error) return fail(explainInput(r.error));
   const rep = r.report;
   if (state.url) URL.revokeObjectURL(state.url);
   state.url = URL.createObjectURL(new Blob([m.bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

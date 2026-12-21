@@ -26,7 +26,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -64,6 +64,14 @@ def to_number(v):
     d = Decimal(re.sub(r"[()\-△▲+,원개명건%]", "", s))
     d = -d if neg else d
     return (int(d) if d == d.to_integral_value() else float(d)), None
+
+
+DASHES = {"-", "–", "—", "－"}
+
+
+def is_dash(v):
+    """A lone dash is how Korean public data writes "none"; it should not turn a number column into text."""
+    return isinstance(v, str) and v.strip() in DASHES
 
 
 def looks_like_code(v):
@@ -211,9 +219,12 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
                 alias[norm_key(a)] = canon
     fixed_columns = bool(columns)
 
-    sources, records, unmapped = OrderedDict(), [], OrderedDict()
+    sources, records, unmapped, empty = OrderedDict(), [], OrderedDict(), []
     for f in files:
-        for name, enc, header, body in read_file(f):
+        tables = read_file(f)
+        if not tables:
+            empty.append(Path(f).name)
+        for name, enc, header, body in tables:
             mapping = []
             for h in header:
                 canon = alias.get(norm_key(h)) or next(
@@ -237,11 +248,15 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
                 records.append({"src": name, "line": line, "values": rec, "notes": []})
                 sources[name]["rows"] += 1
 
+    if not records:
+        raise InputError(f"읽을 행이 없습니다. 빈 파일이거나 머리글 줄만 있습니다: {', '.join(empty) or ', '.join(sources)}")
+
     types = dict(rules.get("types", {}))
     for c in columns:
         if c in types:
             continue
-        vals = [r["values"].get(c) for r in records if r["values"].get(c) not in (None, "")]
+        vals = [r["values"].get(c) for r in records
+                if r["values"].get(c) not in (None, "") and not is_dash(r["values"].get(c))]
         if vals and all(to_number(v)[1] is None and not looks_like_code(v) for v in vals):
             types[c] = "number"
     missing = [c for c in (rules.get("sum") or []) if c not in columns]
@@ -254,7 +269,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
         vals = r["values"]
         for c in columns:
             t = types.get(c)
-            if t not in ("number", "date"):
+            if t not in ("number", "date") or is_dash(vals.get(c)):
                 continue
             conv, err = (to_number if t == "number" else to_date)(vals.get(c))
             if err:

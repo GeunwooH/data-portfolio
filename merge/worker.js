@@ -34,9 +34,11 @@ self.onmessage = async (e) => {
       return `${dir}/${f.name}`;
     });
     py.globals.set("ARGS", py.toPy([paths, msg.rules || "", msg.dedupeOn || "", !!msg.noDedupe]));
-    const out = py.runPython("run.merge_files(*ARGS)");
+    const result = JSON.parse(py.runPython("run.merge_files(*ARGS)"));
+    // An input error writes no workbook; send the message instead of reading a missing (or stale) file.
+    if (result.error) return postMessage({ type: "done", result });
     const bytes = py.FS.readFile("/tmp/out.xlsx");
-    postMessage({ type: "done", result: JSON.parse(out), bytes, seconds: (performance.now() - t0) / 1000 }, [bytes.buffer]);
+    postMessage({ type: "done", result, bytes, seconds: (performance.now() - t0) / 1000 }, [bytes.buffer]);
   } catch (err) {
     postMessage({ type: "error", message: String((err && err.message) || err).split("\n").slice(-3).join("\n") });
   }
