@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검산이 OK인데 숫자가 글자로 남았다: 개찰결과표 PDF의 "1 ,850,582"</title>
+<meta name="description" content="공공기관 개찰결과표 PDF를 엑셀로 옮겼더니 검산은 OK였는데 복수예비가격 7칸이 계산할 수 없는 글자로 남아 있었다. 원인, 고친 방법(pdf2xlsx v0.1.8), 검산 시트에서 이런 문제를 알아보는 법을 정리했다.">
+<link rel="canonical" href="https://geunwooh.github.io/data-portfolio/checksum-ok-but-number-as-text.html">
+<meta property="og:title" content="검산이 OK인데 숫자가 글자로 남았다 / The checksum said OK. Seven numbers were text.">
+<meta property="og:description" content="개찰결과표 PDF의 '1 ,850,582': 원인, 수정, 검산 시트에서 알아보는 법 (공개 자료).">
+<meta property="og:url" content="https://geunwooh.github.io/data-portfolio/checksum-ok-but-number-as-text.html">
+<meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/i-checksum.png">
+<meta property="og:type" content="article">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#1d2228;line-height:1.75;background:#f7f8fa}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 48px}
+a{color:#1f6f43}
+h1{font-size:clamp(22px,4.5vw,30px);line-height:1.35;margin:0 0 6px}
+h2{font-size:20px;margin:32px 0 8px}
+.meta{color:#5b6470;font-size:14px;margin-bottom:22px}
+figure{margin:18px 0}figure img{width:100%;height:auto;border:1px solid #e3e6ea;border-radius:6px;display:block;background:#fff}
+figcaption{font-size:13px;color:#5b6470;margin-top:6px}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:14px}
+.box{background:#fff;border:1px solid #e3e6ea;border-left:4px solid #1f6f43;border-radius:6px;padding:12px 16px}
+table{border-collapse:collapse;background:#fff;font-size:14px;margin:12px 0}
+td,th{border:1px solid #e3e6ea;padding:6px 10px;text-align:left}
+th{background:#f1f5f3}
+.tw{overflow-x:auto}
+hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
+</style>
+</head>
+<body><div class="wrap">
+<p><a href="./">← 작업 사례로 돌아가기 / Back to the portfolio</a></p>
+<h1>검산이 OK인데 숫자가 글자로 남았다</h1>
+<div class="meta">개찰결과표 PDF의 "1 ,850,582" · 2026-12-21 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a></div>
+
+<p>입찰 결과를 엑셀로 정리해 달라는 요청을 가정하고, IBK서비스가 홈페이지에 공개한 「2025년 청소용품 업체 계약」 개찰결과표 PDF(1쪽)를 변환해 봤습니다. 표 3개가 시트 3개로 나왔고, 검산 시트는 3개 표 모두 <b>OK</b>였습니다. 개찰순위표의 숫자 135개도 원문과 모두 같았습니다.</p>
+
+<p>그런데 복수예비가격 표를 열어 보니 오른쪽 열의 7칸(추첨9번~추첨15번)이 <code>1 ,850,582</code>처럼 쉼표 앞에 공백이 끼어 있는 <b>글자</b>였습니다. 엑셀에서 합계를 내면 이 7칸은 빠집니다. 검산은 통과했는데, 그대로 납품했다면 받는 분이 직접 고쳐야 했을 결과입니다.</p>
+
+<h2>왜 검산이 못 잡았나</h2>
+<p>이 PDF는 일부 숫자의 첫 자리와 나머지를 따로 그립니다. 그래서 글자를 추출하면 <code>1</code>과 <code>,850,582</code>가 떨어져 나옵니다. 변환기는 이 값을 숫자로 읽지 못해 글자 칸으로 넣었습니다.</p>
+<p>검산은 엑셀 쪽 숫자와 PDF 원문 숫자를 <b>같은 방법으로</b> 셉니다. 두 쪽 다 이 값을 숫자로 세지 못했기 때문에 개수와 합계가 서로 맞았고, 결과는 OK였습니다. 지난번 <a href="checksum-ok-but-column-missing.html">열이 빠졌던 사례</a>처럼, 양쪽이 같은 방식으로 틀리면 검산은 같다고 말합니다.</p>
+
+<h2>검산 시트에 단서는 있었다</h2>
+<p>검산 시트에는 <b>숫자 셀 수</b>(엑셀에서 숫자로 들어간 칸)와 <b>표 숫자 토큰 수</b>(표 안 글자에서 찾은 숫자)가 따로 적힙니다. 고치기 전 복수예비가격 표는 이 두 값이 달랐습니다.</p>
+<div class="tw"><table>
+<tr><th>버전</th><th>숫자 셀 수</th><th>표 숫자 토큰 수</th><th>원문 숫자 수</th><th>일치</th></tr>
+<tr><td>v0.1.7</td><td>8</td><td>15</td><td>15</td><td>OK</td></tr>
+<tr><td>v0.1.8</td><td>15</td><td>15</td><td>15</td><td>OK</td></tr>
+</table></div>
+<p>"일치"만 보지 말고 <b>숫자 셀 수가 토큰 수보다 적은 표</b>를 열어 보면, 숫자가 글자로 남은 칸을 찾을 수 있습니다.</p>
+
+<h2>어떻게 고쳤나</h2>
+<p><a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.8">v0.1.8</a>은 숫자와 쉼표 사이의 공백을 붙여서 읽고, <code>1</code> <code>,850,582</code>처럼 두 단어로 갈린 원문도 검산에서 한 숫자로 셉니다. 이 경우를 그대로 재현하는 테스트를 먼저 넣어 실패하는 것을 확인한 뒤 고쳤습니다.</p>
+<p>고친 뒤 같은 표의 숫자 셀은 15개가 되었습니다. 저장소의 공개 예제 2개와 다른 개찰결과 PDF 2개(같은 기관의 2026년 결과표, 다른 기관의 개찰결과보고서)는 v0.1.7과 결과가 셀 하나까지 같았습니다. <a href="demo/">브라우저 데모</a>도 v0.1.8로 바꿨고, 같은 PDF의 브라우저 결과와 명령줄 결과는 셀 486개가 모두 같았습니다.</p>
+
+<figure><img src="img/i-checksum.png" alt="v0.1.8 검산 시트: 표 3개 모두 OK, 복수예비가격 표의 숫자 셀 수 15 = 토큰 수 15" loading="lazy"><figcaption>고친 뒤 검산 시트와 개찰순위표 (공개본은 대표자명·사업자번호 일부를 가림)</figcaption></figure>
+
+<h2>남은 한계</h2>
+<div class="box">
+<p>표 위의 요약 상자에서 첫 칸(기초금액 <code>1,855,909</code>)은 머리글로 보고 글자로 둡니다. 숫자 셀 수(2)와 토큰 수(3)가 다른 이유가 이것입니다. 납품할 때는 이런 요약 상자를 사람이 숫자로 정리합니다.</p>
+<p>그래서 납품 전에는 검산 OK와 함께 <b>숫자 셀 수와 토큰 수가 다른 표</b>, <b>행 제목 열이 있는지</b>, <b>열별 합계가 원본의 합계와 맞는지</b>를 확인합니다.</p>
+</div>
+
+<p>변환 결과 파일과 입력 출처는 <a href="./#i">사례 I</a>에 있습니다. 직접 해 보려면 <a href="demo/">브라우저 데모</a>를, 맡기실 때는 <a href="order/">주문 안내</a>를 보세요.</p>
+
+<hr>
+
+<h1>The checksum said OK. Seven numbers were text.</h1>
+<p>A one-page public bid-result PDF (IBK Service, 2025 cleaning supplies) converted into 3 sheets, and the checksum said <b>OK</b> for all 3 tables. Yet seven cells of the reserve-price table held text like <code>1 ,850,582</code>: the PDF draws the first digit apart from the rest, so extraction yields <code>1</code> and <code>,850,582</code>.</p>
+<p><b>Why the checksum missed it:</b> it counts numbers on both sides the same way, and neither side could read that value as a number. The hint was there: "numeric cells" (8) was lower than "numeric tokens" (15) for that table.</p>
+<p><b>Fix:</b> <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/releases/tag/v0.1.8">v0.1.8</a> joins a space around a thousands comma and counts a split <code>1</code> <code>,850,582</code> as one number. Four other PDFs produce identical cells to v0.1.7; the browser demo now runs v0.1.8 and matches the CLI cell for cell.</p>
+<p><b>Takeaway:</b> besides OK, open any table where numeric cells are fewer than numeric tokens. Result file: <a href="./#i">case I</a>.</p>
+</div></body>
+</html>
