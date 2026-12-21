@@ -16,6 +16,7 @@ import csv
 import datetime as dt
 import fnmatch
 import io
+import itertools
 import json
 import re
 import sys
@@ -26,7 +27,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -140,7 +141,47 @@ def clean_header(header):
     return out
 
 
-def read_file(path):
+TITLE_SCAN_ROWS = 5
+
+
+def _filled(row):
+    return sum(v is not None and str(v).strip() != "" for v in row)
+
+
+def _text_rows(text, delimiter):
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    start = 1
+    for row in reader:
+        line, start = start, reader.line_num + 1
+        if not is_blank(row):
+            yield line, row
+
+
+def _header_index(rows):
+    # Limit the heuristic to a short prefix; never discard a multi-cell row.
+    for i, (_, row) in enumerate(rows[:TITLE_SCAN_ROWS]):
+        if _filled(row) >= 2:
+            return i
+    return 0
+
+
+def _text_layout(text):
+    first = next((ln for ln in text.splitlines() if ln.strip()), "")
+    fallback = sniff_delimiter(first)
+    options = []
+    for delim in dict.fromkeys((fallback, *DELIMITERS)):
+        sample = list(itertools.islice(_text_rows(text, delim), TITLE_SCAN_ROWS + 1))
+        if sample and _filled(sample[0][1]) >= 2 and delim == fallback:
+            # Preserve ordinary files' delimiter selection.
+            return delim, 0
+        idx = _header_index(sample)
+        # Require a following record of the same width before skipping a title.
+        if idx and idx + 1 < len(sample) and len(sample[idx][1]) == len(sample[idx + 1][1]):
+            options.append((delim, idx))
+    return options[0] if len(options) == 1 else (fallback, 0)
+
+
+def read_file(path, *, title_rows=None):
     p = Path(path)
     suffix = p.suffix.lower()
     if not p.is_file():
@@ -154,24 +195,23 @@ def read_file(path):
         for ws in wb.worksheets:
             rows = [(i, list(r)) for i, r in enumerate(ws.iter_rows(values_only=True), start=1) if r and not is_blank(r)]
             if rows:
-                sources.append((f"{p.name}:{ws.title}", "xlsx", clean_header(rows[0][1]), rows[1:]))
+                idx = _header_index(rows)
+                name = f"{p.name}:{ws.title}"
+                if idx and title_rows is not None:
+                    title_rows[name] = [line for line, _ in rows[:idx]]
+                sources.append((name, "xlsx", clean_header(rows[idx][1]), rows[idx + 1:]))
         wb.close()
         return sources
     if suffix not in CSV_SUFFIXES:
         raise InputError(f"{p.name}: 지원하지 않는 형식입니다 (.csv .tsv .txt .xlsx .xlsm)")
     text, enc = decode(p.read_bytes(), p.name)
-    first = next((ln for ln in text.splitlines() if ln.strip()), "")
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=sniff_delimiter(first))
-    header, body, start = None, [], 1
-    for row in reader:
-        line, start = start, reader.line_num + 1
-        if is_blank(row):
-            continue
-        if header is None:
-            header = clean_header(row)
-        else:
-            body.append((line, row))
-    return [(p.name, enc, header, body)] if header else []
+    delim, idx = _text_layout(text)
+    rows = _text_rows(text, delim)
+    skipped = [line for line, _ in itertools.islice(rows, idx)]
+    header = next(rows, None)
+    if skipped and title_rows is not None:
+        title_rows[p.name] = skipped
+    return [(p.name, enc, clean_header(header[1]), list(rows))] if header else []
 
 
 def expand_inputs(inputs, out):
@@ -225,7 +265,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
 
     sources, records, unmapped, empty = OrderedDict(), [], OrderedDict(), []
     for f in files:
-        tables = read_file(f)
+        title_rows = {}
+        tables = read_file(f, title_rows=title_rows)
         if not tables:
             empty.append(Path(f).name)
         for name, enc, header, body in tables:
@@ -240,7 +281,7 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
                 if canon is None:
                     unmapped.setdefault(name, []).append(h)
                 mapping.append(canon)
-            sources[name] = {"encoding": enc, "rows": 0}
+            sources[name] = {"encoding": enc, "rows": 0, "title_rows": title_rows.get(name, [])}
             for line, row in body:
                 rec = {}
                 for canon, v in zip(mapping, row):
@@ -407,6 +448,9 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
             cs.cell(cs.max_row, col).number_format = "#,##0.########"
     cs.append([])
     cs.append(["중복 기준", ", ".join(key_cols) if dedupe else "중복 제거 안 함"])
+    for name, info in sources.items():
+        if info["title_rows"]:
+            cs.append(["제목 줄 건너뜀", name, ", ".join(map(str, info["title_rows"]))])
     for name, hs in unmapped.items():
         cs.append(["매핑 안 된 열", name, ", ".join(hs)])
     cs.freeze_panes = "A2"
