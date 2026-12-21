@@ -13,6 +13,7 @@
 import argparse
 import csv
 import datetime as dt
+import fnmatch
 import io
 import json
 import re
@@ -24,7 +25,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -195,11 +196,14 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
     rules = load_rules(rules)
     files = expand_inputs(inputs, out)
 
-    alias, columns = {}, []
+    alias, patterns, columns = {}, [], []
     for canon, aliases in rules.get("columns", {}).items():
         columns.append(canon)
         for a in [canon, *aliases]:
-            alias[norm_key(a)] = canon
+            if "*" in a:
+                patterns.append((norm_key(a), canon))
+            else:
+                alias[norm_key(a)] = canon
     fixed_columns = bool(columns)
 
     sources, records, unmapped = OrderedDict(), [], OrderedDict()
@@ -207,7 +211,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
         for name, enc, header, body in read_file(f):
             mapping = []
             for h in header:
-                canon = alias.get(norm_key(h))
+                canon = alias.get(norm_key(h)) or next(
+                    (c for p, c in patterns if fnmatch.fnmatchcase(norm_key(h), p)), None)
                 if canon is None and not fixed_columns:
                     canon = h
                     alias[norm_key(h)] = h

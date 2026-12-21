@@ -36,6 +36,7 @@ figcaption{font-size:13px;color:var(--mut);margin-top:6px}
 .dl a{display:inline-block;background:var(--g);color:#fff;text-decoration:none;border-radius:6px;padding:7px 12px;font-size:14px}
 .dl a.sec{background:#fff;color:var(--g);border:1px solid var(--g)}
 ul.lim{margin:8px 0 0;padding-left:20px;color:var(--mut);font-size:14px}
+code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:14px}
 #en{border-top:2px solid var(--bd);margin-top:40px;padding-top:24px}
 #en h2{font-size:22px}
 #en table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
@@ -136,7 +137,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <dt>입력</dt><dd>행정안전부 <a href="https://jumin.mois.go.kr/">주민등록 인구통계</a> 「주민등록기준 출생등록」 시도별 월간 CSV 12개(2025년 12월~2026년 11월, 공개 자료). 사이트에서 받은 파일을 고치지 않고 그대로 넣었습니다.</dd>
 <dt>결과</dt><dd>달마다 다른 열 이름을 남자·여자·계 세 열로 맞춘 <b>취합</b> 시트(211행, 행마다 원본 파일과 행 번호 표시), 행정구역별 12개월 합계를 적은 <b>요약</b> 시트, 원본 12개의 행 수·합계를 취합 결과와 대조하는 <b>검산</b> 시트가 나옵니다. 검산 항목 4개(행 수, 남자·여자·계 합계)가 모두 <b>OK</b>였습니다. 따로 원본 CSV에서 달마다 "시도 합 = 전국"을 확인했고 12개월 모두 일치했습니다. 12개월 전국 출생등록은 291,557명입니다.</dd>
 <dt>처리 시간</dt><dd>0.4초 (열 이름 규칙 파일 작성은 별도)</dd>
-<dt>직접 해 보기</dt><dd>아래 zip의 CSV 12개를 <a href="merge/">합치기 페이지</a>에 끌어다 놓고 rules.json 내용을 "열 이름 맞춤 규칙"에 붙여 넣으면 같은 결과가 나옵니다. 브라우저 결과와 명령줄 결과를 셀 1,922개 단위로 비교했고 다른 칸은 0개였습니다.</dd>
+<dt>직접 해 보기</dt><dd>아래 zip의 CSV 12개를 <a href="merge/">합치기 페이지</a>에 끌어다 놓고 rules.json 내용을 "열 이름 맞춤 규칙"에 붙여 넣으면 같은 결과가 나옵니다. 규칙은 <code>"계": ["*_계"]</code>처럼 달마다 바뀌는 열 이름을 <code>*</code> 하나로 묶습니다(xlmerge-checksum v0.1.1). 브라우저 결과와 명령줄 결과를 셀 1,922개 단위로 비교했고 다른 칸은 0개였습니다.</dd>
 </dl>
 <div class="ba">
 <figure><img src="img/h-checksum.png" alt="검산 시트: 원본 CSV 12개별 행 수와 합계, 검산 항목 4개 모두 OK" loading="lazy"><figcaption><span class="lbl">결과</span> · 검산 시트: 원본 12개별 행 수·합계</figcaption></figure>
