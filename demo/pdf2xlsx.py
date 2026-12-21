@@ -22,7 +22,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.14"
+__version__ = "0.1.15"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -49,6 +49,9 @@ def parse_number(s):
     if m.group("unit") == "%":
         return (v / 100, True)
     return (v, False)
+
+
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
 def clean(s):
@@ -568,7 +571,8 @@ def write_table(ws, t, top=1):
                     nums.append(p[0])
                     colsum[c] = colsum.get(c, 0) + p[0]
             else:
-                cell.value = val or None
+                # Some PDFs put \x01 between words; Excel cannot store control characters.
+                cell.value = CONTROL_RE.sub(" ", val) if val else None
             cell.border = BORDER
             cell.alignment = Alignment(wrap_text=True, vertical="center")
             if r == head:
