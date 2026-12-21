@@ -50,7 +50,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <header><div class="wrap">
 <h1>PDF·엑셀·데이터 정리 / Korean subtitles</h1>
 <p>PDF 표를 엑셀로 옮기고, 흩어진 CSV를 한 보고서로 합치고, 공개 웹 표를 엑셀로 정리하고, 영어 영상에 한국어 자막을 붙입니다. 아래 사례 4건은 모두 누구나 받을 수 있는 공개 자료로 만들었고, 입력과 결과 파일을 그대로 내려받아 확인할 수 있습니다.</p>
-<nav><a href="demo/"><b>바로 해 보기 / Try it</b></a><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="merge/">엑셀·CSV 합치기 해 보기</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="order/"><b>주문 안내</b></a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
+<nav><a href="demo/"><b>바로 해 보기 / Try it</b></a><a href="#a">PDF 표 → 엑셀</a><a href="#b">CSV 취합</a><a href="merge/">엑셀·CSV 합치기 해 보기</a><a href="#c">웹 표 → 엑셀</a><a href="#d">영어 영상 → 한국어 자막</a><a href="#h">월별 CSV 12개 합치기</a><a href="#i">입찰 결과 PDF → 엑셀</a><a href="order/"><b>주문 안내</b></a><a href="#en">English</a><a href="#cases">Case studies</a><a href="#more">More cases</a><a href="#order">How to order</a></nav>
 </div></header>
 <div class="wrap"><main>
 <p class="note"><b>설치·가입 없이 바로 해 보기:</b> <a href="demo/">PDF를 끌어다 놓으면 표가 검산 시트와 함께 엑셀로 바뀝니다</a>. 변환은 브라우저 안에서만 돌아가고 파일은 어디에도 올라가지 않습니다. / <a href="demo/" lang="en">Try the PDF-to-Excel converter in your browser</a>, no install or signup, nothing uploaded.<br><a href="merge/">엑셀·CSV 여러 개를 끌어다 놓으면 한 파일로 합치고 원본별 행 수·합계 검산 시트를 붙여 줍니다</a>(CP949 한글 CSV 포함). / <a href="merge/" lang="en">Merge Excel/CSV files with a checksum sheet</a>, also in your browser.</p>
@@ -128,6 +128,40 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <ul class="lim"><li>영상 끝 무음 구간에서 받아쓰기 도구가 없는 말("you")을 만들어 냈고, 정리 단계에서 지웠습니다. 납품 전에는 사람이 전체를 한 번 보며 고유명사와 어조를 확인합니다.</li></ul>
 </section>
 
+<section class="case" id="h">
+<span class="tag">사례 H</span><span class="tag">월별 CSV 12개 합치기</span>
+<h2>시도별 월간 출생등록 CSV 12개를 한 엑셀로 합치고 연간 합계를 검산</h2>
+<dl>
+<dt>문제</dt><dd>달마다 내려받은 CSV의 열 이름이 "2026년01월_계", "2026년02월_계"처럼 달마다 달라서, 그대로 이어 붙이면 값이 열 12개로 흩어집니다. 인코딩은 CP949이고, 숫자에는 쉼표가 들어 있습니다. 중간에 행정구역이 바뀌어 행 수도 달라집니다.</dd>
+<dt>입력</dt><dd>행정안전부 <a href="https://jumin.mois.go.kr/">주민등록 인구통계</a> 「주민등록기준 출생등록」 시도별 월간 CSV 12개(2025년 12월~2026년 11월, 공개 자료). 사이트에서 받은 파일을 고치지 않고 그대로 넣었습니다.</dd>
+<dt>결과</dt><dd>달마다 다른 열 이름을 남자·여자·계 세 열로 맞춘 <b>취합</b> 시트(211행, 행마다 원본 파일과 행 번호 표시), 행정구역별 12개월 합계를 적은 <b>요약</b> 시트, 원본 12개의 행 수·합계를 취합 결과와 대조하는 <b>검산</b> 시트가 나옵니다. 검산 항목 4개(행 수, 남자·여자·계 합계)가 모두 <b>OK</b>였습니다. 따로 원본 CSV에서 달마다 "시도 합 = 전국"을 확인했고 12개월 모두 일치했습니다. 12개월 전국 출생등록은 291,557명입니다.</dd>
+<dt>처리 시간</dt><dd>0.4초 (열 이름 규칙 파일 작성은 별도)</dd>
+</dl>
+<div class="ba">
+<figure><img src="img/h-checksum.png" alt="검산 시트: 원본 CSV 12개별 행 수와 합계, 검산 항목 4개 모두 OK" loading="lazy"><figcaption><span class="lbl">결과</span> · 검산 시트: 원본 12개별 행 수·합계</figcaption></figure>
+<figure><img src="img/h-summary.png" alt="요약 시트: 행정구역별 12개월 출생등록 합계" loading="lazy"><figcaption><span class="lbl">결과</span> · 행정구역별 12개월 합계</figcaption></figure>
+</div>
+<div class="dl"><a href="samples/h-births-merged.xlsx" download>결과 엑셀 받기</a><a class="sec" href="samples/h-births-input.zip" download>입력 CSV 12개 + 열 이름 규칙 (zip)</a></div>
+<ul class="lim"><li>원본에 "전국" 행이 들어 있어서, 검산 시트의 합계(계 583,114)는 전국과 시도를 한 번씩 더한 값입니다. 납품할 때는 "전국" 행을 빼거나 따로 두는 규칙을 먼저 정합니다.</li><li>2026년 7월부터 광주광역시와 전라남도가 "전남광주통합특별시"로 바뀌어, 요약 시트에 세 이름이 따로(7개월·7개월·5개월) 나옵니다. 연간 비교가 필요하면 이런 이름을 하나로 묶는 규칙을 추가합니다.</li></ul>
+</section>
+
+<section class="case" id="i">
+<span class="tag">사례 I</span><span class="tag">입찰 결과 PDF → 엑셀</span>
+<h2>공공기관 개찰결과표 PDF를 엑셀로 옮기고 숫자를 검산</h2>
+<dl>
+<dt>문제</dt><dd>입찰 결과를 비교·분석하려면 PDF로 올라온 개찰순위표(업체명, 입찰금액, 투찰율)를 엑셀로 옮겨야 합니다. 복사하면 여러 줄로 쓴 업체명이 두 행으로 갈라지고, 투찰율은 글자로 붙습니다.</dd>
+<dt>입력</dt><dd>IBK서비스가 홈페이지에 공개한 「2025년 청소용품 업체 계약」 개찰결과표 PDF 1쪽 (누리장터 공고 R25BK00956657-000, <a href="https://www.ibkservice.co.kr/file/1753258165706%6025%EB%85%84%20%EA%B0%9C%EC%B0%B0%EA%B2%B0%EA%B3%BC%ED%91%9C.pdf">원문 링크</a>)</dd>
+<dt>결과</dt><dd>표 3개가 시트 3개로 나뉘었습니다. 개찰순위표는 45개 업체가 한 행씩 들어갔고, 입찰금액은 숫자 칸, 투찰율은 백분율 칸으로 들어갔습니다. 두 줄로 쓴 업체명도 한 칸으로 합쳐졌습니다. <b>검산</b> 시트에서 표 3개 모두 PDF 원문의 숫자 개수·합계와 <b>OK</b>였습니다(개찰순위표는 원문 숫자 135개 = 엑셀 숫자 135개).</dd>
+<dt>처리 시간</dt><dd>0.25초</dd>
+</dl>
+<div class="ba">
+<figure><img src="img/i-input.png" alt="PDF 원본: 개찰순위표 윗부분, 대표자명과 사업자번호 일부는 가림" loading="lazy"><figcaption><span class="lbl">입력</span> · PDF 개찰순위표 윗부분 (이 페이지에서는 대표자명·사업자번호 일부를 가림)</figcaption></figure>
+<figure><img src="img/i-checksum.png" alt="검산 시트: 표 3개 모두 OK, 개찰순위표 시트 첫 7행" loading="lazy"><figcaption><span class="lbl">결과</span> · 검산 시트와 개찰순위표 시트</figcaption></figure>
+</div>
+<div class="dl"><a href="samples/i-bid-result.xlsx" download>결과 엑셀 받기 (공개본)</a></div>
+<ul class="lim"><li>공개본 엑셀은 대표자명과 사업자등록번호 뒷자리를 가렸습니다. 검산 값은 가리기 전 변환 결과입니다.</li><li>원문에 "1 ,850,582"처럼 숫자 사이에 공백이 들어간 값(복수예비가격 표 7칸, 기초금액 1칸)은 글자 칸으로 남았습니다. 검산은 글자 칸 안의 숫자까지 세어 OK였지만, 납품할 때는 이런 칸을 숫자로 바꿉니다.</li></ul>
+</section>
+
 <section id="en">
 <h2>English summary</h2>
 <p>Four before/after samples built only from public data. Every input and output file on this page can be downloaded. Times are tool run times on a MacBook (M4) and do not include human review. There are no client files, personal data or reviews here.</p>
@@ -144,6 +178,8 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px}
 <li><a href="#b">B. Merge many CSVs</a>: 3 files with different headers and encodings into one sheet plus a reconciliation sheet. <a href="samples/b-merged-report.xlsx" download>Result file</a></li>
 <li><a href="#c">C. Web table → Excel</a>: 60 rows from a public practice site, with a crawl log. <a href="samples/c-books-web-report.xlsx" download>Result file</a></li>
 <li><a href="#d">D. English video → Korean SRT</a>: 31 s clip, 0 timing issues. <a href="samples/d-ko.srt" download>Result file</a></li>
+<li><a href="#h">H. 12 monthly public CSVs → one workbook</a>: Korean birth registrations by province, 211 rows, column names that change every month mapped to one, 4 of 4 checks OK. <a href="samples/h-births-merged.xlsx" download>Result file</a></li>
+<li><a href="#i">I. Public bid-result PDF → Excel</a>: 45 bidders, 135 of 135 numbers matched against the PDF text. <a href="samples/i-bid-result.xlsx" download>Result file</a></li>
 <li><a href="#e">E. Customer CSVs merged and de-duplicated</a>: 199 rows in, 180 out, totals reconciled. <a href="samples/e-customers-clean.xlsx" download>Result file</a></li>
 <li><a href="#f">F. 12 monthly sheets → one report</a>: 280 orders, $70,984.00, all months matched. <a href="samples/f-sales-report.xlsx" download>Result file</a></li>
 <li><a href="#g">G. Receipts → expense table</a>: 6 receipts, 30 lines, every TOTAL matched. <a href="samples/g-receipts.xlsx" download>Result file</a></li>
