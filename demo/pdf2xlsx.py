@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """pdf2xlsx: PDF tables -> clean .xlsx with a checksum sheet (MIT License).
 
-usage: pdf2xlsx.py IN.pdf OUT.xlsx [--ocr auto|force|off] [--pages 1-3,7] [--dpi 300] [--single-sheet]
+usage: pdf2xlsx.py IN.pdf OUT.xlsx [--ocr auto|force|off] [--pages 1-3,7] [--dpi 300] [--single-sheet] [--unruled]
 
 - one sheet per table (T01_p3 ...), header row kept, merged cells kept as Excel merges
 - numbers typed as numbers: 1,234 / -1,234 / (1,234) / △1,234 / 1,234원 / 12.5%
-- text pages: pdfplumber ruled-table detection (lines strategy)
+- text pages: pdfplumber ruled-table detection (lines strategy); --unruled adds statement-style
+  tables (one rule under the header, columns from word gaps) on pages with no ruled table
 - scanned pages (no text layer, or --ocr force): render -> ruling-line grid from pixels
   -> OCR words (macOS Vision via ocrmac; tesseract kor+eng fallback) -> cells
 - 검산 sheet: per table rows/cols, numeric cell count + sum, numeric tokens + sum read
@@ -21,7 +22,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-__version__ = "0.1.11"
+__version__ = "0.1.14"
 
 NUM_RE = re.compile(r"^(?P<neg>[-−△▲(]?)\s*(?P<cur>[₩$]?)\s*(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?P<close>\)?)\s*(?P<unit>%|원|천원|백만원)?$")
 
@@ -159,6 +160,114 @@ def text_tables(page):
         if len(grid) < 2:
             continue
         res.append({"grid": grid, "merges": merges, "bbox": bbox, "src_words": [w["text"] for w in words], "mode": "text"})
+    return res
+
+
+def text_lines(words, line_tol=3.0):
+    lines = []
+    for w in sorted(words, key=lambda w: (w["top"], w["x0"])):
+        if lines and abs(w["top"] - lines[-1][0]["top"]) <= line_tol:
+            lines[-1].append(w)
+        else:
+            lines.append([w])
+    return lines
+
+
+def unruled_grid(lines, seps):
+    nc = len(seps) - 1
+    grid = []
+    for line in lines:
+        row = [[] for _ in range(nc)]
+        for w in sorted(line, key=lambda w: w["x0"]):
+            cx = (w["x0"] + w["x1"]) / 2
+            row[next((i for i in range(nc) if seps[i] <= cx < seps[i + 1]), nc - 1)].append(w["text"])
+        cells = [" ".join(c) for c in row]
+        # A wrapped memo: no first-column value and no number, so it continues the row above.
+        if grid and not cells[0] and not any(parse_number(v) for v in cells):
+            grid[-1] = [f"{a} {b}".strip() for a, b in zip(grid[-1], cells)]
+        else:
+            grid.append(cells)
+    return grid
+
+
+def unruled_continuation(page, prev, line_tol=3.0):
+    """Rows at the top of a page that continue the previous page's unruled table without a new
+    header or rule: same x-range, same columns, each row has a first-column value and a number."""
+    x0, _, x1, _ = prev["bbox"]
+    words = [w for w in join_touching_numbers(page.extract_words()) if x0 - 2 <= w["x0"] and w["x1"] <= x1 + 2]
+    rows, pitch = [], None
+    for line in text_lines(words, line_tol):
+        cells = unruled_grid([line], prev["seps"])[0]
+        is_row = bool(cells[0]) and any(parse_number(v) for v in cells[1:])
+        if not rows:
+            if is_row:
+                rows.append(line)
+            continue
+        step = line[0]["top"] - rows[-1][0]["top"]
+        if step > 1.5 * (pitch or prev["pitch"]) or not (is_row or not cells[0]):
+            break
+        pitch = pitch or step
+        rows.append(line)
+    if len(rows) < 2:
+        return []
+    # Repeat the header row so the first continued row is written as data, not as a header.
+    grid = [list(prev["grid"][0])] + unruled_grid(rows, prev["seps"])
+    words_in = [w for line in rows for w in line]
+    bbox = (x0, rows[0][0]["top"], x1, max(w["bottom"] for w in rows[-1]))
+    return [{"grid": grid, "merges": [], "bbox": bbox, "src_words": [w["text"] for w in words_in],
+             "mode": "unruled", "seps": prev["seps"], "pitch": prev["pitch"]}]
+
+
+def unruled_tables(page, min_width=0.4, min_gap=8, line_tol=3.0):
+    """Statement-style tables: one long rule under the header, rows aligned by position only (#6).
+
+    The header is the text line just above the rule; rows continue below it while the line pitch
+    stays within 1.5x the first one. Columns are the empty x-ranges shared by every data row.
+    """
+    words = join_touching_numbers(page.extract_words())
+    # Rules are drawn lines or hairline rectangles; the edges of a filled header box are not.
+    rules = [e for e in page.lines + [r for r in page.rects if r["height"] < 2]
+             if abs(e["bottom"] - e["top"]) < 2 and e["x1"] - e["x0"] >= page.width * min_width]
+    res = []
+    for rule in sorted(rules, key=lambda e: e["top"]):
+        y = rule["top"]
+        if any(b[1] <= y <= b[3] for b in (t["bbox"] for t in res)):
+            continue
+        above = [w for w in words if w["bottom"] <= y + 1 and rule["x0"] - 2 <= w["x0"] and w["x1"] <= rule["x1"] + 2]
+        if not above:
+            continue
+        head_top = max(w["top"] for w in above)
+        lines = [[w for w in above if abs(w["top"] - head_top) <= line_tol]]
+        height = max(w["bottom"] - w["top"] for w in lines[0])
+        below = sorted((w for w in words if w["top"] > y and rule["x0"] - 2 <= w["x0"] and w["x1"] <= rule["x1"] + 2),
+                       key=lambda w: (w["top"], w["x0"]))
+        pitch = None
+        for w in below:
+            prev_top = lines[-1][0]["top"]
+            if len(lines) > 1 and abs(w["top"] - prev_top) <= line_tol:
+                lines[-1].append(w)
+                continue
+            step = w["top"] - prev_top
+            if step > (1.5 * pitch if pitch else 3 * height):
+                break
+            pitch = pitch or step
+            lines.append([w])
+        last = max(w["bottom"] for w in lines[-1])
+        if len(lines) < 3:
+            continue
+        table_words = [w for line in lines for w in line]
+        # Columns come from the data rows only: a centred header word over right-aligned amounts
+        # leaves its own gap and would split one column into two.
+        seps = gap_columns([w for line in lines[1:] for w in line], rule["x0"], rule["x1"], min_gap)
+        if len(seps) < 3:
+            continue
+        grid = unruled_grid(lines[:1], seps) + unruled_grid(lines[1:], seps)
+        if sum(bool(v) for v in grid[0]) < 2:
+            continue
+        grid, merges = prune(grid, [])
+        bbox = (rule["x0"], min(w["top"] for w in lines[0]), rule["x1"], last)
+        res.append({"grid": grid, "merges": merges, "bbox": bbox, "src_words": [w["text"] for w in table_words],
+                    "mode": "unruled", "seps": seps, "pitch": pitch})
     return res
 
 
@@ -500,6 +609,7 @@ def main():
     ap.add_argument("--dpi", type=int, default=300, help="render resolution for OCR (default: 300)")
     ap.add_argument("--lang", default="kor+eng", help="OCR language (default: kor+eng)")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    ap.add_argument("--unruled", action="store_true", help="on text pages with no ruled table, look for statement-style tables (one rule under the header, no cell lines)")
     ap.add_argument("--single-sheet", action="store_true", help="stack every table into one sheet named '표' instead of one sheet per table")
     a = ap.parse_args()
 
@@ -521,6 +631,11 @@ def main():
                     ts = ocr_tables(pil, a.lang)
                 else:
                     ts = text_tables(page)
+                    if not ts and a.unruled:
+                        ts = unruled_tables(page)
+                        prev = found[-1] if found else None
+                        if not ts and prev and prev["mode"] == "unruled" and prev["page"] == pi:
+                            ts = unruled_continuation(page, prev)
                 for t in ts:
                     t["page"] = pi + 1
                     found.append(t)

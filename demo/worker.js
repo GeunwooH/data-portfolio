@@ -38,8 +38,8 @@ self.onmessage = async (e) => {
       postMessage({ type: "count", pages: n });
     } else if (msg.type === "convert") {
       const t0 = performance.now();
-      py.globals.set("ARGS", py.toPy([msg.pages || "", !!msg.singleSheet]));
-      const out = py.runPython("run.convert('/tmp/in.pdf', '/tmp/out.xlsx', ARGS[0], ARGS[1])");
+      py.globals.set("ARGS", py.toPy([msg.pages || "", !!msg.singleSheet, !!msg.unruled]));
+      const out = py.runPython("run.convert('/tmp/in.pdf', '/tmp/out.xlsx', ARGS[0], ARGS[1], ARGS[2])");
       const bytes = py.FS.readFile("/tmp/out.xlsx");
       postMessage({ type: "done", result: JSON.parse(out), bytes, seconds: (performance.now() - t0) / 1000 }, [bytes.buffer]);
     }

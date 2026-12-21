@@ -1,4 +1,4 @@
-"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.11).
+"""Browser glue for pdf2xlsx.py (unchanged copy of the CLI, v0.1.14).
 
 pypdfium2 is only used to render pages for OCR. OCR is not available in the
 browser, so the module is replaced by a stub and the CLI runs with --ocr off.
@@ -33,7 +33,7 @@ def page_count(path):
         return len(pdf.pages)
 
 
-def convert(path, out, pages, single_sheet):
+def convert(path, out, pages, single_sheet, unruled=False):
     with pdfplumber.open(path) as pdf:
         picked = pdf2xlsx.parse_pages(pages or None, len(pdf.pages))
         no_text = [i + 1 for i in picked if len((pdf.pages[i].extract_text() or "").strip()) < 30]
@@ -42,6 +42,8 @@ def convert(path, out, pages, single_sheet):
         argv += ["--pages", pages]
     if single_sheet:
         argv.append("--single-sheet")
+    if unruled:
+        argv.append("--unruled")
     buf = io.StringIO()
     saved = sys.argv
     sys.argv = argv
