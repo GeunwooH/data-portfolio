@@ -2,7 +2,7 @@
 """xlmerge-checksum: 여러 엑셀·CSV 파일을 한 통합 문서로 합치고 검산 시트를 붙인다.
 
 사용법:
-  xlmerge OUT.xlsx IN1.csv IN2.xlsx 폴더/ ... [--rules rules.json] [--dedupe-on 열1,열2] [--no-dedupe]
+  xlmerge OUT.xlsx IN1.csv IN2.xlsx 폴더/ ... [--rules rules.json] [--dedupe-on 열1,열2] [--no-dedupe] [--lang ko|en]
 
 - CSV 인코딩(UTF-8, CP949, BOM이 있는 UTF-16)과 구분자(쉼표, 탭, 세미콜론, 세로줄)를 파일마다 알아낸다.
 - rules.json의 columns로 서로 다른 열 이름을 한 이름으로 맞춘다.
@@ -27,7 +27,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -43,6 +43,32 @@ OK_FILL = PatternFill("solid", fgColor="D9F2D9")
 
 SRC_COL, LINE_COL, NOTE_COL = "원본 파일", "원본 행", "확인 필요"
 
+LABELS = {
+    "ko": {
+        "merged": "취합", "checksum": "검산", "duplicates": "중복", "summary": "요약_",
+        "source": (SRC_COL, LINE_COL), "note": NOTE_COL, "kept": ("남긴 행의 원본", "남긴 행 번호"),
+        "count": "건수", "total": "합계", "rows": "행 수", "column_total": "{} 합계",
+        "headers": ("원본", "인코딩", "읽은 행", "중복 제거 행", "취합 행", "확인 필요 행"),
+        "totals": ("원본 합계", "중복 합계", "취합 합계"),
+        "checks": ("검산 항목", "원본 - 중복", "취합 시트에서 다시 센 값", "결과"),
+        "mismatch": "불일치", "key": "중복 기준", "no_dedupe": "중복 제거 안 함", "unmapped": "매핑 안 된 열",
+        "bad_number": "숫자 아님", "bad_date": "날짜 아님", "missing": "빈 값",
+        "title_rows": "제목 줄 건너뜀", "total_row": "합계 행일 수 있음: {!r} (합치면 숫자가 두 번 더해집니다)",
+    },
+    "en": {
+        "merged": "Merged", "checksum": "Checksum", "duplicates": "Duplicates", "summary": "Summary_",
+        "source": ("Source file", "Source row"), "note": "Needs check", "kept": ("Kept source file", "Kept source row"),
+        "count": "Count", "total": "Total", "rows": "Row count", "column_total": "{} total",
+        "headers": ("Source", "Encoding", "Rows read", "Duplicates removed", "Rows kept", "Rows to check"),
+        "totals": ("source total", "duplicate total", "merged total"),
+        "checks": ("Check", "Source - duplicates", "Recounted from Merged", "Result"),
+        "mismatch": "Needs check", "key": "Duplicate key", "no_dedupe": "Deduplication disabled",
+        "unmapped": "Unmapped columns",
+        "bad_number": "not a number", "bad_date": "not a date", "missing": "missing value",
+        "title_rows": "Title rows skipped", "total_row": "Possible total row: {!r} (merging would count it twice)",
+    },
+}
+
 
 class InputError(Exception):
     pass
@@ -51,16 +77,16 @@ class InputError(Exception):
 NUM_RE = re.compile(r"^\(?[-△▲+]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?\)?(원|개|명|건|%)?$")
 
 
-def to_number(v):
+def to_number(v, lang="ko"):
     if v is None or v == "":
         return None, None
     if isinstance(v, bool):
-        return None, f"숫자 아님: {v!r}"
+        return None, f"{LABELS[lang]['bad_number']}: {v!r}"
     if isinstance(v, (int, float)):
         return v, None
     s = str(v).strip().replace(" ", "")
     if not s or not any(ch.isdigit() for ch in s) or not NUM_RE.match(s):
-        return None, f"숫자 아님: {v!r}"
+        return None, f"{LABELS[lang]['bad_number']}: {v!r}"
     neg = s.startswith(("(", "-", "△", "▲"))
     d = Decimal(re.sub(r"[()\-△▲+,원개명건%]", "", s))
     d = -d if neg else d
@@ -87,7 +113,7 @@ DATE_FORMATS = ("%Y-%m-%d", "%Y.%m.%d", "%Y/%m/%d", "%Y%m%d", "%y-%m-%d", "%y.%m
                 "%m/%d/%Y", "%Y-%m-%d %H:%M:%S", "%Y.%m.%d %H:%M")
 
 
-def to_date(v):
+def to_date(v, lang="ko"):
     if v is None or v == "":
         return None, None
     if isinstance(v, dt.datetime):
@@ -103,7 +129,7 @@ def to_date(v):
             return dt.datetime.strptime(s, f).date(), None
         except ValueError:
             pass
-    return None, f"날짜 아님: {v!r}"
+    return None, f"{LABELS[lang]['bad_date']}: {v!r}"
 
 
 def norm_key(s):
@@ -249,7 +275,10 @@ def load_rules(rules):
     return rules
 
 
-def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
+def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
+    if lang not in LABELS:
+        raise InputError(f"Unsupported workbook language: {lang}")
+    labels = LABELS[lang]
     rules = load_rules(rules)
     files = expand_inputs(inputs, out)
 
@@ -314,19 +343,19 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
         vals = r["values"]
         label = next((v for v in vals.values() if isinstance(v, str) and v.strip()), "")
         if TOTAL_RE.match(label) and any(types.get(c) == "number" and vals.get(c) not in (None, "") for c in columns):
-            r["notes"].append(f"합계 행일 수 있음: {label.strip()!r} (합치면 숫자가 두 번 더해집니다)")
+            r["notes"].append(labels["total_row"].format(label.strip()))
         for c in columns:
             t = types.get(c)
             if t not in ("number", "date") or is_dash(vals.get(c)):
                 continue
-            conv, err = (to_number if t == "number" else to_date)(vals.get(c))
+            conv, err = (to_number if t == "number" else to_date)(vals.get(c), lang)
             if err:
                 r["notes"].append(f"{c} {err}")
             else:
                 vals[c] = conv
         for c in required:
             if vals.get(c) in (None, ""):
-                r["notes"].append(f"{c} 빈 값")
+                r["notes"].append(f"{c} {labels['missing']}")
 
     key_cols = dedupe_on or rules.get("dedupe_on") or columns
     bad_keys = [c for c in key_cols if c not in columns]
@@ -344,8 +373,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "취합"
-    _write_table(ws, columns + [SRC_COL, LINE_COL, NOTE_COL],
+    ws.title = labels["merged"]
+    _write_table(ws, columns + [*labels["source"], labels["note"]],
                  ([r["values"].get(c) for c in columns] + [r["src"], r["line"], "; ".join(r["notes"])] for r in kept))
     for i, r in enumerate(kept, start=2):
         if r["notes"]:
@@ -353,10 +382,10 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
                 cell.fill = ERR_FILL
     _formats(ws, columns, types)
 
-    report = _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe)
+    report = _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels)
 
-    ds = wb.create_sheet("중복")
-    _write_table(ds, columns + [SRC_COL, LINE_COL, "남긴 행의 원본", "남긴 행 번호"],
+    ds = wb.create_sheet(labels["duplicates"])
+    _write_table(ds, columns + [*labels["source"], *labels["kept"]],
                  ([r["values"].get(c) for c in columns] + [r["src"], r["line"], r["first"]["src"], r["first"]["line"]]
                   for r in dups))
     _formats(ds, columns, types)
@@ -373,8 +402,9 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True):
             for s in sums:
                 if _is_num(r["values"].get(s)):
                     a[s] += Decimal(str(r["values"][s]))
-        gs = wb.create_sheet(("요약_" + "_".join(gb))[:31])
-        _write_table(gs, gb + ["건수"] + sums, (list(k) + [a["n"]] + [_plain(a[s]) for s in sums] for k, a in agg.items()))
+        gs = wb.create_sheet((labels["summary"] + "_".join(gb))[:31])
+        _write_table(gs, gb + [labels["count"]] + sums,
+                     (list(k) + [a["n"]] + [_plain(a[s]) for s in sums] for k, a in agg.items()))
         _formats(gs, gb, types)
         _number_cols(gs, range(len(gb) + 1, len(gb) + 2 + len(sums)))
 
@@ -404,11 +434,11 @@ def _total(rows, col):
     return sum((Decimal(str(r["values"][col])) for r in rows if _is_num(r["values"].get(col))), Decimal(0))
 
 
-def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe):
-    cs = wb.create_sheet("검산", 1)
-    head = ["원본", "인코딩", "읽은 행", "중복 제거 행", "취합 행", "확인 필요 행"]
+def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels):
+    cs = wb.create_sheet(labels["checksum"], 1)
+    head = list(labels["headers"])
     for s in sums:
-        head += [f"{s} 원본 합계", f"{s} 중복 합계", f"{s} 취합 합계"]
+        head.extend(f"{s} {suffix}" for suffix in labels["totals"])
     per_source = []
     for name, info in sources.items():
         src_all = [r for r in records if r["src"] == name]
@@ -418,7 +448,7 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
         for s in sums:
             row += [_plain(_total(src_all, s)), _plain(_total(src_dup, s)), _plain(_total(src_kept, s))]
         per_source.append(row)
-    total_row = ["합계", "", len(records), len(dups), len(kept), sum(1 for r in kept if r["notes"])]
+    total_row = [labels["total"], "", len(records), len(dups), len(kept), sum(1 for r in kept if r["notes"])]
     for s in sums:
         total_row += [_plain(_total(records, s)), _plain(_total(dups, s)), _plain(_total(kept, s))]
     _write_table(cs, head, per_source + [total_row])
@@ -428,31 +458,32 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
 
     # 저장할 취합 시트를 다시 읽어 세어 본다: 원본 - 중복 = 취합 시트
     sheet_rows = list(ws.iter_rows(min_row=2, values_only=True))
-    checks = [("행 수", len(records) - len(dups), len(sheet_rows))]
+    checks = [(labels["rows"], len(records) - len(dups), len(sheet_rows))]
     for s in sums:
         idx = columns.index(s)
         readback = sum((Decimal(str(v[idx])) for v in sheet_rows if _is_num(v[idx])), Decimal(0))
-        checks.append((f"{s} 합계", _plain(_total(records, s) - _total(dups, s)), _plain(readback)))
+        checks.append((labels["column_total"].format(s), _plain(_total(records, s) - _total(dups, s)),
+                       _plain(readback)))
     cs.append([])
     start = cs.max_row + 1
-    cs.append(["검산 항목", "원본 - 중복", "취합 시트에서 다시 센 값", "결과"])
+    cs.append(labels["checks"])
     for c in cs[start]:
         c.font, c.fill = BOLD, HEAD_FILL
     results = []
     for label, expect, got in checks:
         ok = expect == got
         results.append({"item": label, "expected": expect, "sheet": got, "ok": ok})
-        cs.append([label, expect, got, "OK" if ok else "불일치"])
+        cs.append([label, expect, got, "OK" if ok else labels["mismatch"]])
         cs.cell(cs.max_row, 4).fill = OK_FILL if ok else BAD_FILL
         for col in (2, 3):
             cs.cell(cs.max_row, col).number_format = "#,##0.########"
     cs.append([])
-    cs.append(["중복 기준", ", ".join(key_cols) if dedupe else "중복 제거 안 함"])
+    cs.append([labels["key"], ", ".join(key_cols) if dedupe else labels["no_dedupe"]])
     for name, info in sources.items():
         if info["title_rows"]:
-            cs.append(["제목 줄 건너뜀", name, ", ".join(map(str, info["title_rows"]))])
+            cs.append([labels["title_rows"], name, ", ".join(map(str, info["title_rows"]))])
     for name, hs in unmapped.items():
-        cs.append(["매핑 안 된 열", name, ", ".join(hs)])
+        cs.append([labels["unmapped"], name, ", ".join(hs)])
     cs.freeze_panes = "A2"
 
     return {
@@ -505,6 +536,7 @@ def main(argv=None):
     ap.add_argument("--rules", help="열 이름 맞춤·형식·중복 기준을 적은 JSON 파일")
     ap.add_argument("--dedupe-on", help="중복을 판단할 열 (쉼표로 구분). 기본은 모든 열")
     ap.add_argument("--no-dedupe", action="store_true", help="중복 행을 지우지 않음")
+    ap.add_argument("--lang", choices=LABELS, default="ko", help="시트 이름과 머리글 언어 / workbook labels (default: ko)")
     ap.add_argument("--json", action="store_true", help="검산 결과를 JSON으로 출력")
     ap.add_argument("--version", action="version", version=f"xlmerge-checksum {__version__}")
     for stream in (sys.stdout, sys.stderr):
@@ -516,7 +548,7 @@ def main(argv=None):
     try:
         rep = merge(a.inputs, a.out, rules=a.rules,
                     dedupe_on=[c.strip() for c in a.dedupe_on.split(",")] if a.dedupe_on else None,
-                    dedupe=not a.no_dedupe)
+                    dedupe=not a.no_dedupe, lang=a.lang)
     except InputError as e:
         print(f"xlmerge: 오류: {e}", file=sys.stderr)
         return 2
@@ -525,8 +557,10 @@ def main(argv=None):
     else:
         print(f"{a.out}: rows_in={rep['rows_in']} duplicates={rep['duplicates']} rows_out={rep['rows_out']} "
               f"needs_check={rep['needs_check']} check_ok={rep['check_ok']}/{rep['check_total']}")
+        labels = LABELS[a.lang]
         for s, v in rep["sums"].items():
-            print(f"  {s}: 원본 {v['before']:,} - 중복 {v['duplicates']:,} = 취합 {v['after']:,}")
+            print(f"  {s}: {labels['headers'][0]} {v['before']:,} - {labels['duplicates']} {v['duplicates']:,} "
+                  f"= {labels['merged']} {v['after']:,}")
     return 0 if rep["check_ok"] == rep["check_total"] else 1
 
 
