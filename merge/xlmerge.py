@@ -4,13 +4,14 @@
 사용법:
   xlmerge OUT.xlsx IN1.csv IN2.xlsx 폴더/ ... [--rules rules.json] [--dedupe-on 열1,열2] [--no-dedupe]
 
-- CSV 인코딩(UTF-8, CP949)과 구분자(쉼표, 탭, 세미콜론, 세로줄)를 파일마다 알아낸다.
+- CSV 인코딩(UTF-8, CP949, BOM이 있는 UTF-16)과 구분자(쉼표, 탭, 세미콜론, 세로줄)를 파일마다 알아낸다.
 - rules.json의 columns로 서로 다른 열 이름을 한 이름으로 맞춘다.
 - 같은 행(기본: 모든 열 값이 같음)은 처음 나온 것만 남기고 '중복' 시트로 옮긴다.
 - '검산' 시트: 원본별 읽은 행·중복 제거 행·남은 행, 숫자 열마다 원본 합계·중복 합계·취합 합계,
   그리고 저장할 취합 시트를 다시 읽어 센 값과 맞는지(OK/불일치)를 적는다.
 """
 import argparse
+import codecs
 import csv
 import datetime as dt
 import fnmatch
@@ -25,7 +26,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -101,12 +102,16 @@ def is_blank(row):
 
 
 def decode(raw, name):
-    for enc, label in ENCODINGS:
+    encodings = ENCODINGS
+    # The UTF-32 LE BOM starts with the same two bytes as the UTF-16 LE BOM.
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) and not raw.startswith(codecs.BOM_UTF32_LE):
+        encodings = (("utf-16", "utf-16"),)
+    for enc, label in encodings:
         try:
             return raw.decode(enc), label
         except UnicodeDecodeError:
             continue
-    raise InputError(f"{name}: 글자 인코딩을 읽지 못했습니다 (UTF-8, CP949만 지원)")
+    raise InputError(f"{name}: 글자 인코딩을 읽지 못했습니다 (UTF-8, CP949, BOM이 있는 UTF-16만 지원)")
 
 
 def sniff_delimiter(line):
