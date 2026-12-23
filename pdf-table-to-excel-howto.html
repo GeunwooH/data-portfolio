@@ -87,7 +87,7 @@ pre code{background:none;padding:0}
 
 <h2>한계</h2>
 <ul>
-<li>검산은 숫자의 개수와 합계만 봅니다. 숫자가 다른 칸으로 옮겨 가도 합계는 같으므로 잡지 못합니다. 열이 통째로 빠졌는데 검산이 OK였던 실제 사례는 <a href="checksum-ok-but-column-missing.html">검산이 OK인데 열이 빠졌다</a>에, 숫자가 글자로 남았는데 OK였던 사례는 <a href="checksum-ok-but-number-as-text.html">검산이 OK인데 숫자가 글자로 남았다</a>에 정리했습니다.</li>
+<li>검산은 숫자의 개수와 합계만 봅니다. 숫자가 다른 칸으로 옮겨 가도 합계는 같으므로 잡지 못합니다. 열이 통째로 빠졌는데 검산이 OK였던 실제 사례는 <a href="checksum-ok-but-column-missing.html">PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기</a>에, 숫자가 글자로 남았는데 OK였던 사례는 <a href="checksum-ok-but-number-as-text.html">엑셀에서 텍스트로 저장된 숫자 찾기</a>에 정리했습니다.</li>
 <li>글자를 고를 수 있는 PDF만 바로 읽습니다. 스캔한 이미지 PDF는 브라우저 페이지에서 "글자가 없는 PDF"라고 알리고, 명령줄 버전의 OCR(Tesseract)을 써야 합니다. OCR은 숫자를 잘못 읽을 수 있어 검산이 더 중요합니다.</li>
 <li>선이 없는 표나 한 칸에 여러 줄이 든 표는 행이 나뉘거나 합쳐질 수 있습니다. 검산이 OK여도 행 구분은 한 번 눈으로 확인해야 합니다.</li>
 <li>브라우저 페이지는 처음 열 때 변환 엔진(약 20MB)을 내려받습니다. 파일은 서버로 보내지 않고 브라우저 안에서 변환합니다.</li>
@@ -102,7 +102,7 @@ pre code{background:none;padding:0}
 <li>검산이 OK여도 열·행 구분은 한 번 눈으로 본다.</li>
 </ol>
 </div>
-<p>검산 시트가 무엇을 잡고 무엇을 못 잡는지는 <a href="why-checksum-sheet.html">PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</a>에 더 자세히 정리했습니다.</p>
+<p>검산 시트가 무엇을 잡고 무엇을 못 잡는지는 <a href="why-checksum-sheet.html">PDF 엑셀 변환 결과의 숫자 검증하기</a>에 더 자세히 정리했습니다.</p>
 
 <hr>
 
