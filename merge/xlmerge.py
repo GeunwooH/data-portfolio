@@ -20,6 +20,7 @@ import itertools
 import json
 import re
 import sys
+import unicodedata
 from collections import OrderedDict
 from decimal import Decimal
 from pathlib import Path
@@ -27,7 +28,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.9"
+__version__ = "0.1.10"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -54,6 +55,8 @@ LABELS = {
         "mismatch": "불일치", "key": "중복 기준", "no_dedupe": "중복 제거 안 함", "unmapped": "매핑 안 된 열",
         "bad_number": "숫자 아님", "bad_date": "날짜 아님", "missing": "빈 값",
         "title_rows": "제목 줄 건너뜀", "total_row": "합계 행일 수 있음: {!r} (합치면 숫자가 두 번 더해집니다)",
+        "extra_cells": "머리글보다 칸이 많아 뒤 칸을 취합하지 못함: {}",
+        "dup_value": "{} 열 이름이 겹쳐 다른 값을 취합하지 못함: {!r}",
     },
     "en": {
         "merged": "Merged", "checksum": "Checksum", "duplicates": "Duplicates", "summary": "Summary_",
@@ -66,6 +69,8 @@ LABELS = {
         "unmapped": "Unmapped columns",
         "bad_number": "not a number", "bad_date": "not a date", "missing": "missing value",
         "title_rows": "Title rows skipped", "total_row": "Possible total row: {!r} (merging would count it twice)",
+        "extra_cells": "More cells than headers; trailing cells not merged: {}",
+        "dup_value": "Column name repeated; a different value was not merged for {}: {!r}",
     },
 }
 
@@ -112,7 +117,8 @@ class InputError(Exception):
     pass
 
 
-NUM_RE = re.compile(r"^\(?[-△▲+]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?\)?(원|개|명|건|%)?$")
+_AMOUNT = r"[-△▲+]?(\d{1,3}(,\d{3})+|\d{1,3}( \d{3})+|\d+)?(\.\d+)?"
+NUM_RE = re.compile(rf"^(\({_AMOUNT}\)|{_AMOUNT})(원|개|명|건|%)?$")
 
 
 def to_number(v, lang="ko"):
@@ -122,11 +128,12 @@ def to_number(v, lang="ko"):
         return None, f"{LABELS[lang]['bad_number']}: {v!r}"
     if isinstance(v, (int, float)):
         return v, None
-    s = str(v).strip().replace(" ", "")
+    # NFKC turns full-width digits/commas/minus and no-break spaces into their ASCII forms.
+    s = re.sub(r"\s*([()\-△▲+원개명건%])\s*", r"\1", unicodedata.normalize("NFKC", str(v)).strip())
     if not s or not any(ch.isdigit() for ch in s) or not NUM_RE.match(s):
         return None, f"{LABELS[lang]['bad_number']}: {v!r}"
     neg = s.startswith(("(", "-", "△", "▲"))
-    d = Decimal(re.sub(r"[()\-△▲+,원개명건%]", "", s))
+    d = Decimal(re.sub(r"[()\-△▲+,원개명건% ]", "", s))
     d = -d if neg else d
     return (int(d) if d == d.to_integral_value() else float(d)), None
 
@@ -245,6 +252,24 @@ def _text_layout(text):
     return options[0] if len(options) == 1 else (fallback, 0)
 
 
+def _merged_header(ws, rows, idx):
+    """A header cell merged across columns ('매출' over '1분기', '2분기') is a group label:
+    join it with the row below instead of reading that row as data."""
+    line, header = rows[idx]
+    spans = [m for m in ws.merged_cells.ranges if m.min_row == line and m.max_col > m.min_col]
+    below = rows[idx + 1][1] if idx + 1 < len(rows) and rows[idx + 1][0] == line + 1 else []
+    if not spans or not all(c <= len(below) and below[c - 1] not in (None, "")
+                            for m in spans for c in range(m.min_col, m.max_col + 1)):
+        return header, rows[idx + 1:]
+    header = list(header)
+    for m in spans:
+        for c in range(m.min_col + 1, m.max_col + 1):
+            header[c - 1] = header[m.min_col - 1]
+    joined = [" ".join(str(x).strip() for x in pair if x is not None and str(x).strip())
+              for pair in zip(header, rows[idx + 1][1])]
+    return joined, rows[idx + 2:]
+
+
 def read_file(path, *, title_rows=None, lang="ko"):
     p = Path(path)
     suffix = p.suffix.lower()
@@ -252,7 +277,7 @@ def read_file(path, *, title_rows=None, lang="ko"):
         raise InputError(MESSAGES[lang]["missing"].format(p))
     if suffix in XLSX_SUFFIXES:
         try:
-            wb = load_workbook(p, data_only=True, read_only=True)
+            wb = load_workbook(p, data_only=True)  # read-only mode does not expose merged cells
         except Exception as e:  # openpyxl raises many unrelated exception types on corrupt files
             raise InputError(MESSAGES[lang]["excel"].format(p.name, type(e).__name__)) from e
         sources = []
@@ -263,7 +288,8 @@ def read_file(path, *, title_rows=None, lang="ko"):
                 name = f"{p.name}:{ws.title}"
                 if idx and title_rows is not None:
                     title_rows[name] = [line for line, _ in rows[:idx]]
-                sources.append((name, "xlsx", clean_header(rows[idx][1]), rows[idx + 1:]))
+                header, body = _merged_header(ws, rows, idx)
+                sources.append((name, "xlsx", clean_header(header), body))
         wb.close()
         return sources
     if suffix not in CSV_SUFFIXES:
@@ -355,14 +381,19 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
                     unmapped.setdefault(name, []).append(h)
                 mapping.append(canon)
             for line, row in body:
-                rec = {}
+                rec, notes = {}, []
                 for canon, v in zip(mapping, row):
                     if canon is None:
                         continue
                     v = v.strip() if isinstance(v, str) else v
                     if rec.get(canon) in (None, ""):
                         rec[canon] = v
-                records.append({"src": name, "line": line, "values": rec, "notes": []})
+                    elif v not in (None, "") and v != rec[canon]:
+                        notes.append(labels["dup_value"].format(canon, v))
+                extra = [str(v).strip() for v in row[len(mapping):] if v is not None and str(v).strip()]
+                if extra:
+                    notes.append(labels["extra_cells"].format(", ".join(extra)))
+                records.append({"src": name, "line": line, "values": rec, "notes": notes})
                 sources[name]["rows"] += 1
 
     if not records:
@@ -374,7 +405,11 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
             continue
         vals = [r["values"].get(c) for r in records
                 if r["values"].get(c) not in (None, "") and not is_dash(r["values"].get(c))]
-        if vals and all(to_number(v)[1] is None and not looks_like_code(v) for v in vals):
+        # A mostly-numeric column keeps its sum; cells with digits that do not parse ('1,234 567', '[1,234]') are
+        # flagged below instead of silently turning the whole column into text.
+        bad = [v for v in vals if to_number(v)[1] is not None]
+        if vals and not any(looks_like_code(v) for v in vals) and (
+                not bad or (len(bad) < len(vals) / 2 and all(any(ch.isdigit() for ch in str(v)) for v in bad))):
             types[c] = "number"
     missing = [c for c in (rules.get("sum") or []) if c not in columns]
     if missing:
