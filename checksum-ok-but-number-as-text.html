@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>검산이 OK인데 숫자가 글자로 남았다: 개찰결과표 PDF의 "1 ,850,582"</title>
-<meta name="description" content="공공기관 개찰결과표 PDF를 엑셀로 옮겼더니 검산은 OK였는데 복수예비가격 7칸이 계산할 수 없는 글자로 남아 있었다. 원인, 고친 방법(pdf2xlsx v0.1.8), 검산 시트에서 이런 문제를 알아보는 법을 정리했다.">
+<title>엑셀에서 텍스트로 저장된 숫자 찾기: PDF 변환 뒤 &quot;1 ,850,582&quot; 같은 칸 (검산이 OK여도)</title>
+<meta name="description" content="PDF 표를 엑셀로 옮긴 뒤 합계에서 빠지는 '텍스트로 저장된 숫자' 칸을 찾는 방법. 공공기관 개찰결과표 PDF에서 검산은 OK인데 7칸이 글자로 남았던 사례, 칸을 찾아 주는 파이썬 스크립트와 실제 출력(v0.1.7 8칸 → v0.1.19 1칸).">
 <link rel="canonical" href="https://geunwooh.github.io/data-portfolio/checksum-ok-but-number-as-text.html">
-<meta property="og:title" content="검산이 OK인데 숫자가 글자로 남았다 / The checksum said OK. Seven numbers were text.">
+<meta property="og:title" content="엑셀에서 텍스트로 저장된 숫자 찾기 / The checksum said OK. Seven numbers were text.">
 <meta property="og:description" content="개찰결과표 PDF의 '1 ,850,582': 원인, 수정, 검산 시트에서 알아보는 법 (공개 자료).">
 <meta property="og:url" content="https://geunwooh.github.io/data-portfolio/checksum-ok-but-number-as-text.html">
 <meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/i-checksum.png">
@@ -15,11 +15,11 @@
 {
  "@context": "https://schema.org",
  "@type": "BlogPosting",
- "headline": "검산이 OK인데 숫자가 글자로 남았다: 개찰결과표 PDF의 \"1 ,850,582\"",
+ "headline": "엑셀에서 텍스트로 저장된 숫자 찾기: PDF 변환 뒤 1 ,850,582 같은 칸"1 ,850,582\"",
  "description": "개찰결과표 PDF를 엑셀로 옮겼더니 검산은 OK였는데 복수예비가격 7칸이 글자로 남아 있었다. 원인과 수정(pdf2xlsx v0.1.8), 알아보는 법.",
  "inLanguage": "ko",
  "datePublished": "2026-12-21",
- "dateModified": "2026-12-21",
+ "dateModified": "2026-12-23",
  "author": {
   "@type": "Person",
   "name": "GeunwooH",
@@ -50,16 +50,51 @@ td,th{border:1px solid #e3e6ea;padding:6px 10px;text-align:left}
 th{background:#f1f5f3}
 .tw{overflow-x:auto}
 hr{border:0;border-top:2px solid #e3e6ea;margin:40px 0}
+pre{background:#eef1f4;border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}pre code{background:none;padding:0}
 </style>
 </head>
 <body><div class="wrap">
 <p><a href="./">← 작업 사례로 돌아가기 / Back to the portfolio</a></p>
-<h1>검산이 OK인데 숫자가 글자로 남았다</h1>
-<div class="meta">개찰결과표 PDF의 "1 ,850,582" · 2026-12-21 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a></div>
+<h1>엑셀에서 텍스트로 저장된 숫자 찾기</h1>
+<div class="meta">PDF 변환 뒤 "1 ,850,582" 같은 칸 · 2026-12-21 작성, 2026-12-23 다시 측정 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a> v0.1.7과 v0.1.19</div>
+
+<p><b>짧은 답:</b> PDF 표를 엑셀로 옮기면 <code>1 ,850,582</code>처럼 공백이 낀 숫자가 <b>글자 칸</b>으로 들어가고, 엑셀 합계(SUM)에서 조용히 빠집니다. 숫자 개수·합계 검산도 원문을 같은 방식으로 세면 이 칸을 놓칩니다. 결과 엑셀에서 <b>숫자처럼 생긴 글자 칸</b>을 모두 찾아 주는 짧은 스크립트로 확인할 수 있습니다. 엑셀 안에서만 보려면 빈 칸에 <code>=SUMPRODUCT(--ISTEXT(E2:E9))</code>를 넣어 범위 안의 글자 칸 수를 세면 됩니다.</p>
 
 <p>입찰 결과를 엑셀로 정리해 달라는 요청을 가정하고, IBK서비스가 홈페이지에 공개한 「2025년 청소용품 업체 계약」 개찰결과표 PDF(1쪽)를 변환해 봤습니다. 표 3개가 시트 3개로 나왔고, 검산 시트는 3개 표 모두 <b>OK</b>였습니다. 개찰순위표의 숫자 135개도 원문과 모두 같았습니다.</p>
 
-<p>그런데 복수예비가격 표를 열어 보니 오른쪽 열의 7칸(추첨9번~추첨15번)이 <code>1 ,850,582</code>처럼 쉼표 앞에 공백이 끼어 있는 <b>글자</b>였습니다. 엑셀에서 합계를 내면 이 7칸은 빠집니다. 검산은 통과했는데, 그대로 납품했다면 받는 분이 직접 고쳐야 했을 결과입니다.</p>
+<p>그런데 복수예비가격 표의 오른쪽 열 7칸(추첨9번~추첨15번)이 쉼표 앞에 공백이 끼어 있는 <b>글자</b>였습니다. 그대로 납품했다면 받는 분이 직접 고쳐야 했을 결과입니다.</p>
+
+<h2>직접 확인하기</h2>
+<p>Python 3.10 이상에서 아래를 붙여 넣으면 됩니다. <code>@v0.1.7</code>은 고치기 전 버전입니다.</p>
+<pre><code>python3 -m venv .venv
+.venv/bin/pip install "git+https://github.com/GeunwooH/pdf2xlsx-checksum@v0.1.7"
+curl -L -o ibk.pdf "https://www.ibkservice.co.kr/file/1753258165706%6025%EB%85%84%20%EA%B0%9C%EC%B0%B0%EA%B2%B0%EA%B3%BC%ED%91%9C.pdf"
+.venv/bin/pdf2xlsx ibk.pdf 결과.xlsx
+# tables=3 check_ok=3/3 -> 결과.xlsx</code></pre>
+<pre><code># find_text_numbers.py
+import re, sys
+from openpyxl import load_workbook
+
+NUM = re.compile(r"[-+(]?[\d][\d ,.]*\)?%?")
+wb = load_workbook(sys.argv[1])
+for ws in wb.worksheets:
+    if ws.title in ("검산", "Checksum"):
+        continue
+    for row in ws.iter_rows():
+        for c in row:
+            if isinstance(c.value, str) and NUM.fullmatch(c.value.strip()) and re.search(r"\d", c.value):
+                print(f"{ws.title}!{c.coordinate}: {c.value!r}")</code></pre>
+<pre><code>$ .venv/bin/python find_text_numbers.py 결과.xlsx     # v0.1.7
+T01_p1!B1: '1,855,909'
+T02_p1!E2: '1 ,850,582'
+T02_p1!E3: '1 ,883,785'
+T02_p1!E4: '1 ,886,346'
+T02_p1!E5: '1 ,851,009'
+T02_p1!E6: '1 ,835,456'
+T02_p1!E7: '1 ,858,638'
+T02_p1!E8: '1 ,835,475'</code></pre>
+<p>지금 버전(<code>@v0.1.19</code>)으로 같은 PDF를 변환하면 마지막 7줄이 사라지고 <code>T01_p1!B1: '1,855,909'</code> 한 줄만 남습니다. 이 칸은 표 위 요약 상자의 첫 칸이라 머리글로 보고 글자로 둔 것이고, 아래 "남은 한계"에 적었습니다. 2026-12-23 맥북(M4), Python 3.15에서 잰 값입니다.</p>
+<p>스크립트는 <code>00123</code>처럼 앞자리 0을 지키려고 일부러 글자로 둔 칸도 찾습니다. 우편번호·코드 열이면 그대로 두고, 금액 열이면 숫자로 바꾸면 됩니다.</p>
 
 <h2>왜 검산이 못 잡았나</h2>
 <p>이 PDF는 일부 숫자의 첫 자리와 나머지를 따로 그립니다. 그래서 글자를 추출하면 <code>1</code>과 <code>,850,582</code>가 떨어져 나옵니다. 변환기는 이 값을 숫자로 읽지 못해 글자 칸으로 넣었습니다.</p>

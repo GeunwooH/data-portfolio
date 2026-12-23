@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</title>
-<meta name="description" content="PDF 표를 엑셀로 옮기면 숫자가 조용히 빠지거나 바뀐다. 표마다 숫자 개수와 합계를 원문과 대조하는 검산 시트를 붙였을 때 무엇을 잡고 무엇을 못 잡는지, 공개 자료로 잰 정확도와 함께 정리했다.">
+<title>PDF 엑셀 변환 결과 숫자 검증하기: 표마다 개수·합계를 원문과 대조하는 검산 시트</title>
+<meta name="description" content="PDF 표를 엑셀로 옮긴 뒤 숫자가 빠지거나 바뀌지 않았는지 확인하는 방법. 표마다 숫자 개수와 합계를 PDF 원문과 대조하는 검산 시트의 원리, 공개 PDF로 잰 정확도(숫자 1,192개 일치, 스캔본 91.5~96.6%), 그대로 따라 할 수 있는 명령과 실제 출력.">
 <link rel="canonical" href="https://geunwooh.github.io/data-portfolio/why-checksum-sheet.html">
-<meta property="og:title" content="PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유">
+<meta property="og:title" content="PDF 엑셀 변환 결과의 숫자 검증하기 (검산 시트)">
 <meta property="og:description" content="숫자 1,192개 대조, 스캔본 91.5~96.6%, 그리고 검산이 OK인데 열이 빠졌던 사례.">
 <meta property="og:url" content="https://geunwooh.github.io/data-portfolio/why-checksum-sheet.html">
 <meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/post-open-border-after.png">
@@ -15,11 +15,11 @@
 {
  "@context": "https://schema.org",
  "@type": "BlogPosting",
- "headline": "PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유",
+ "headline": "PDF 엑셀 변환 결과 숫자 검증하기: 표마다 개수·합계를 원문과 대조하는 검산 시트",
  "description": "PDF 표를 엑셀로 옮기면 숫자가 조용히 빠지거나 바뀐다. 표마다 숫자 개수와 합계를 원문과 대조하는 검산 시트가 무엇을 잡고 무엇을 못 잡는지 정리했다.",
  "inLanguage": "ko",
  "datePublished": "2026-12-21",
- "dateModified": "2026-12-21",
+ "dateModified": "2026-12-23",
  "author": {
   "@type": "Person",
   "name": "GeunwooH",
@@ -51,12 +51,15 @@ pre code{background:none;padding:0;color:inherit}
 table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
 th,td{border:1px solid #e3e6ea;padding:6px 8px;text-align:left;vertical-align:top}
 th{background:#eef1f4}
+.tw{overflow-x:auto}
 </style>
 </head>
 <body><div class="wrap">
 <p><a href="./">← 작업 사례로 돌아가기</a></p>
-<h1>PDF 표를 엑셀로 옮길 때 검산 시트가 필요한 이유</h1>
-<div class="meta">2026-12-21 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a> (MIT, v0.1.7)</div>
+<h1>PDF 엑셀 변환 결과의 숫자 검증하기</h1>
+<div class="meta">표마다 개수·합계를 원문과 대조하는 검산 시트 · 2026-12-21 작성, 2026-12-23 다시 측정 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a> (MIT, v0.1.19)</div>
+
+<p><b>짧은 답:</b> 변환된 엑셀을 눈으로 훑지 말고, <b>표마다 숫자 칸의 개수와 합계를 PDF 원문에서 따로 읽은 숫자의 개수·합계와 비교</b>하세요. 둘이 같으면 표 안의 숫자는 하나도 빠지거나 바뀌지 않은 것입니다. 아래 명령 4줄이면 공개 예제 PDF(2쪽, 표 2개)로 바로 해 볼 수 있고, 맥북(M4)에서 변환과 검산에 0.82초가 걸렸습니다.</p>
 
 <p>PDF 표를 엑셀로 옮기는 일은 대부분 "복사해서 붙여 넣고 눈으로 훑어보기"로 끝납니다. 문제는 틀린 결과가 티가 나지 않는다는 점입니다. 쉼표가 들어간 숫자가 글자로 바뀌어 합계에서 빠지고, 병합 셀 때문에 값이 한 칸 밀리고, 스캔본에서는 <code>4,5,6</code>이 <code>4,56</code>으로 읽힙니다. 엑셀은 이런 칸을 오류로 표시하지 않으니, 보고서에 들어간 뒤에야 숫자가 맞지 않는다는 것을 알게 됩니다.</p>
 
@@ -85,18 +88,17 @@ th{background:#eef1f4}
 <p>텍스트가 들어 있는 PDF에서는 개발 중에 쓴 세 자료의 숫자 1,192개가 모두 원문과 같았습니다. 마지막 43쪽 자료는 개발 중에 한 번도 보지 않은 PDF이고, 코드를 고치지 않고 돌렸습니다. 다만 이 자료는 가장 큰 표의 앞 12행만 셀 단위로 원문과 대조했고, 나머지는 검산 시트로만 확인했습니다.</p>
 <p>스캔본은 성격이 다릅니다. 원문 텍스트 층이 없어서 OCR 결과끼리만 비교할 수 있으므로, 검산 시트는 스캔본을 항상 <code>확인 필요</code>로 표시합니다. 숫자 100개 중 3~9개가 틀리거나 빠지는 수준이라, 스캔본은 사람이 소계·합계 행을 직접 대조해야 합니다. 또 실제 스캐너로 뜬 공개 표를 구하지 못해 합성 스캔으로만 시험했으니, 팩스나 휴대폰 촬영본은 이보다 나쁠 수 있습니다.</p>
 
-<h2>검산이 OK인데 열이 빠졌던 사례</h2>
-<p>검산 시트를 믿고 쓰다가 한 번 크게 틀린 적이 있습니다. 인구주택총조사 보도자료의 〈표 1〉을 옮겼더니 검산은 <b>182개 중 182개 일치, OK</b>였는데, 결과 시트에 연도 열(1949년~2024년)이 통째로 없었습니다.</p>
-<figure><img src="img/post-open-border-before.png" alt="v0.1.0 결과: 검산은 182/182 OK인데 첫 열에 연도가 없다" loading="lazy"><figcaption>고치기 전(v0.1.0): 검산은 OK, 연도 열은 없음</figcaption></figure>
-<p>원인은 표의 왼쪽 바깥 테두리였습니다. 이 표는 가로선이 왼쪽 끝까지 그어져 있지만 맨 왼쪽 세로 테두리가 없어서, 괘선으로 표를 찾는 방식에서는 연도 열이 표 밖으로 밀려났습니다. 검산도 같은 표 상자 안의 숫자만 원문과 비교하기 때문에, 양쪽 모두 연도 열이 빠진 채 182개로 똑같았습니다.</p>
-<p>지금은 가로선이 표 상자보다 12pt 이상 더 뻗어 있으면 그 끝까지 표 상자를 넓힙니다. 처음에는 모든 표에 적용했다가 다른 쪽의 작은 상자들이 쪼개져 검산 2개가 깨졌고, 그래서 행·열 경계가 4개 이상인 표에만 적용하도록 좁혔습니다. 고친 뒤 〈표 1〉은 연도 열과 인구밀도 열이 들어와 숫자 206개가 모두 일치했고, 〈표 2〉는 323개에서 351개로 늘었습니다. 다른 샘플의 셀 값과 스캔본 정확도는 바뀌지 않았습니다. 자세한 과정은 <a href="checksum-ok-but-column-missing.html">검산이 OK인데 열이 빠졌다</a>에 따로 적었습니다.</p>
-<figure><img src="img/post-open-border-after.png" alt="고친 뒤 결과: 검산 206/206 OK, 첫 열에 연도가 있다" loading="lazy"><figcaption>고친 뒤: 연도 열이 들어오고 숫자 206개가 모두 일치</figcaption></figure>
-
-<div class="box">
+<h2>OK가 보증하지 않는 것</h2>
+<p>검산 시트가 OK인데도 결과가 틀렸던 경우가 두 번 있었습니다. 둘 다 엑셀 쪽과 원문 쪽을 <b>같은 방식으로</b> 틀리게 읽어서 개수와 합계가 맞아 버린 경우입니다.</p>
+<ul>
+<li>표의 바깥 세로 테두리가 없어 연도 열이 표 밖으로 밀려났는데 182/182 OK였던 경우: <a href="checksum-ok-but-column-missing.html">PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기</a> (열 수를 세는 스크립트 포함)</li>
+<li><code>1 ,850,582</code>처럼 공백이 낀 숫자 7칸이 글자로 남았는데 OK였던 경우: <a href="checksum-ok-but-number-as-text.html">엑셀에서 텍스트로 저장된 숫자 찾기</a> (글자 칸을 찾는 스크립트 포함)</li>
+</ul>
 <p><b>OK가 보증하는 것</b>: 찾아낸 표 안의 숫자가 하나도 빠지거나 바뀌지 않았다는 것입니다.</p>
 <p><b>OK가 보증하지 않는 것</b>: 표 밖으로 밀려난 열, 셀 위치(열이 한 칸 밀렸는지), 스캔본의 숫자입니다.</p>
 <p>그래서 검산 시트를 본 뒤에도 <b>행 제목 열이 있는지</b>와 <b>열별 합계가 원본의 합계 행과 맞는지</b>를 한 번 더 확인합니다. 검산 시트는 사람의 확인을 없애 주지 않고, 사람이 봐야 할 곳을 표 몇 개로 좁혀 줍니다.</p>
 </div>
+
 
 <h2>설치와 사용법</h2>
 <p>설치하기 전에 결과부터 보고 싶다면 <a href="demo/">브라우저 데모</a>에 PDF를 끌어다 놓거나, PDF가 없으면 "공개 예제로 바로 변환" 버튼을 누르세요. 같은 코드가 브라우저 안에서 돌고, 파일은 어디에도 올라가지 않습니다(스캔본 OCR은 아래 명령줄 도구에만 있습니다).</p>
@@ -106,18 +108,24 @@ th{background:#eef1f4}
 .venv/bin/pdf2xlsx 보고서.pdf 결과.xlsx
 .venv/bin/pdf2xlsx 보고서.pdf 결과.xlsx --pages 7-11,20
 .venv/bin/pdf2xlsx 스캔본.pdf 결과.xlsx --ocr force --dpi 300</code></pre>
-<p>저장소에 들어 있는 공공데이터 예제로 먼저 확인해 볼 수 있습니다. 새 가상환경에서 돌리면 마지막 줄에 <code>tables=2 check_ok=2/2</code>가 나옵니다.</p>
-<pre><code>git clone https://github.com/GeunwooH/pdf2xlsx-checksum
-cd pdf2xlsx-checksum
-pdf2xlsx examples/census-2024-tables.pdf census.xlsx
+<p>공공데이터 예제로 먼저 확인해 볼 수 있습니다. 위 설치 뒤 아래를 그대로 붙여 넣으면 됩니다.</p>
+<pre><code>curl -LO https://geunwooh.github.io/data-portfolio/demo/examples/census-2024-tables.pdf
+.venv/bin/pdf2xlsx census-2024-tables.pdf census.xlsx
 # tables=2 check_ok=2/2 -> census.xlsx</code></pre>
+<p><code>census.xlsx</code>의 <code>검산</code> 시트에는 이렇게 적힙니다(2026-12-23, v0.1.19).</p>
+<div class="tw"><table>
+<tr><th>표</th><th>쪽</th><th>행 × 열</th><th>엑셀 숫자 칸</th><th>엑셀 합계</th><th>원문 숫자</th><th>원문 합계</th><th>일치</th></tr>
+<tr><td>T01_p1</td><td>1</td><td>28 × 10</td><td>206</td><td>3,048,647.8</td><td>206</td><td>3,048,647.8</td><td>OK</td></tr>
+<tr><td>T02_p2</td><td>2</td><td>36 × 17</td><td>351</td><td>626,659.9</td><td>351</td><td>626,659.9</td><td>OK</td></tr>
+</table></div>
+<p>숫자 하나가 빠지면 개수가, 한 자리가 바뀌면 합계가 달라져 <code>확인 필요</code>가 나옵니다.</p>
 <p>결과 파일에는 표마다 시트가 하나씩 생기고, 맨 끝에 <code>검산</code> 시트가 붙습니다. 모든 표를 한 시트에 이어 붙이려면 <code>--single-sheet</code>를 쓰세요. 스캔본을 다루려면 macOS에서는 <code>pip install ocrmac</code>, 그 밖의 OS에서는 tesseract와 한국어 데이터를 설치한 뒤 <code>pip install pytesseract</code>를 하면 됩니다. 다만 tesseract는 시험한 스캔본에서 표 안 글자를 대부분 깨뜨렸으니, macOS가 아니라면 스캔 품질이 크게 떨어진다고 보셔야 합니다.</p>
 <p>PDF가 아닌 CSV·엑셀 취합 작업에는 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum/raw/main/templates/checksum-template-ko.xlsx">빈 검산 템플릿(엑셀)</a>을 쓸 수 있습니다. 원본마다 행 수와 합계를 적으면 일치 여부가 자동으로 표시됩니다.</p>
 
 <h2>정리</h2>
 <p>PDF 표 변환에서 가장 비싼 오류는 눈에 띄지 않는 오류입니다. 검산 시트는 숫자가 빠지거나 바뀐 경우를 표 단위로 바로 보여 주고, 스캔본처럼 자동으로 믿을 수 없는 결과에는 처음부터 <code>확인 필요</code>를 붙입니다. 표를 통째로 잘못 찾는 경우까지는 막지 못하므로, 행 제목 열과 합계 행 대조는 여전히 사람이 해야 합니다.</p>
 <p>도구, 시험 기록, 알려진 한계는 모두 <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a>에 공개해 두었습니다. 잘못 옮겨지는 PDF가 있으면 이슈로 알려 주세요.</p>
-<p>직접 돌리기 번거롭거나 스캔본이라 사람의 검수가 필요하다면 <a href="./">작업 사례(포트폴리오)</a>를 보시거나 <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Contra에서 의뢰</a>하실 수 있습니다.</p>
+<p>직접 돌리기 번거롭거나 스캔본이라 대조할 칸이 많다면 <a href="order/">주문 안내</a>(크몽 <a href="https://kmong.com/gig/959617">PDF 표 → 엑셀</a>, 1만 원부터)를 보세요. 해외에서는 <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Contra</a>로 의뢰하실 수 있습니다.</p>
 
 <hr>
 

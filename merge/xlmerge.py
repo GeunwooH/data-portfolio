@@ -28,7 +28,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
-__version__ = "0.1.10"
+__version__ = "0.1.11"
 
 ENCODINGS = (("utf-8-sig", "utf-8"), ("cp949", "cp949"))
 DELIMITERS = (",", "\t", ";", "|")
@@ -57,6 +57,12 @@ LABELS = {
         "title_rows": "제목 줄 건너뜀", "total_row": "합계 행일 수 있음: {!r} (합치면 숫자가 두 번 더해집니다)",
         "extra_cells": "머리글보다 칸이 많아 뒤 칸을 취합하지 못함: {}",
         "dup_value": "{} 열 이름이 겹쳐 다른 값을 취합하지 못함: {!r}",
+        "dropped": "합계로 확인할 수 없는 칸", "dropped_text": "{} 열 (숫자로 읽지 못해 글자로 둠)",
+        "dropped_unmapped": "{} 매핑 안 된 열 {}", "dropped_extra": "{} 머리글 밖 칸", "dropped_dup": "{} 이름이 겹친 {} 열",
+        "dropped_formula": "{} 저장된 계산값이 없는 수식 (엑셀에서 열어 저장하면 읽힘)",
+        "dropped_percent": "{} 열: '%' 글자와 % 없는 숫자가 섞여 합계의 단위가 다름",
+        "percent_mix": "{} 단위 확인: '%' 글자와 % 없는 숫자가 같은 열에 있음",
+        "skipped": "폴더에서 읽지 않은 파일 (하위 폴더, .xls 등)",
     },
     "en": {
         "merged": "Merged", "checksum": "Checksum", "duplicates": "Duplicates", "summary": "Summary_",
@@ -71,6 +77,13 @@ LABELS = {
         "title_rows": "Title rows skipped", "total_row": "Possible total row: {!r} (merging would count it twice)",
         "extra_cells": "More cells than headers; trailing cells not merged: {}",
         "dup_value": "Column name repeated; a different value was not merged for {}: {!r}",
+        "dropped": "Cells the totals cannot account for", "dropped_text": "column {} (not read as numbers, kept as text)",
+        "dropped_unmapped": "{} unmapped column {}", "dropped_extra": "{} cells beyond the header",
+        "dropped_dup": "{} repeated column {}",
+        "dropped_formula": "{} formulas without a saved value (open and save in Excel)",
+        "dropped_percent": "column {}: '%' text mixed with plain numbers, so the total mixes units",
+        "percent_mix": "{} unit check: '%' text and plain numbers in the same column",
+        "skipped": "Files in the folder not read (subfolders, .xls etc.)",
     },
 }
 
@@ -136,6 +149,20 @@ def to_number(v, lang="ko"):
     d = Decimal(re.sub(r"[()\-△▲+,원개명건% ]", "", s))
     d = -d if neg else d
     return (int(d) if d == d.to_integral_value() else float(d)), None
+
+
+def looks_numeric(v):
+    """A cell a reader would take for an amount, including forms xlmerge does not convert
+    ('$1,200', '−500' with U+2212, SAP's trailing minus '1,200-'). Used only to report numbers left out of totals."""
+    if _is_num(v):
+        return True
+    if not isinstance(v, str):
+        return False
+    s = re.sub(r"^[$₩€¥£]\s*|\s*[$₩€¥£]$", "", v.strip().replace("\u2212", "-"))
+    if len(s) > 1 and s.endswith("-"):
+        s = "-" + s[:-1]
+    n, err = to_number(s)
+    return err is None and n is not None
 
 
 DASHES = {"-", "–", "—", "－"}
@@ -258,8 +285,11 @@ def _merged_header(ws, rows, idx):
     line, header = rows[idx]
     spans = [m for m in ws.merged_cells.ranges if m.min_row == line and m.max_col > m.min_col]
     below = rows[idx + 1][1] if idx + 1 < len(rows) and rows[idx + 1][0] == line + 1 else []
-    if not spans or not all(c <= len(below) and below[c - 1] not in (None, "")
-                            for m in spans for c in range(m.min_col, m.max_col + 1)):
+    grouped = {c for m in spans for c in range(m.min_col, m.max_col + 1)}
+    # In a real second header row the columns outside the groups are empty (or merged from above);
+    # a value there ('금액' 1000 under a merged '품목') means the row is data (#26).
+    if not spans or not all(c <= len(below) and below[c - 1] not in (None, "") for c in grouped) or any(
+            v not in (None, "") for c, v in enumerate(below, 1) if c not in grouped):
         return header, rows[idx + 1:]
     header = list(header)
     for m in spans:
@@ -270,7 +300,17 @@ def _merged_header(ws, rows, idx):
     return joined, rows[idx + 2:]
 
 
-def read_file(path, *, title_rows=None, lang="ko"):
+def _uncached_formulas(p, ws):
+    """Formula cells with no saved result read as empty with data_only=True (files written by scripts)."""
+    fwb = load_workbook(p, read_only=True)
+    n = sum(v is None and isinstance(f, str) and f.startswith("=")
+            for vals, formulas in zip(ws.iter_rows(values_only=True), fwb[ws.title].iter_rows(values_only=True))
+            for v, f in zip(vals, formulas))
+    fwb.close()
+    return n
+
+
+def read_file(path, *, title_rows=None, uncached=None, lang="ko"):
     p = Path(path)
     suffix = p.suffix.lower()
     if not p.is_file():
@@ -288,6 +328,8 @@ def read_file(path, *, title_rows=None, lang="ko"):
                 name = f"{p.name}:{ws.title}"
                 if idx and title_rows is not None:
                     title_rows[name] = [line for line, _ in rows[:idx]]
+                if uncached is not None:
+                    uncached[name] = _uncached_formulas(p, ws)
                 header, body = _merged_header(ws, rows, idx)
                 sources.append((name, "xlsx", clean_header(header), body))
         wb.close()
@@ -304,7 +346,11 @@ def read_file(path, *, title_rows=None, lang="ko"):
     return [(p.name, enc, clean_header(header[1]), list(rows))] if header else []
 
 
-def expand_inputs(inputs, out, *, lang="ko"):
+# Spreadsheets this tool cannot open; inside a dropped folder they must not vanish without a word.
+UNREAD_SUFFIXES = (".xls", ".xlsb", ".ods", ".numbers")
+
+
+def expand_inputs(inputs, out, *, lang="ko", skipped=None):
     files = []
     out_resolved = Path(out).resolve()
     for item in inputs:
@@ -313,6 +359,11 @@ def expand_inputs(inputs, out, *, lang="ko"):
             kids = sorted(k for k in p.iterdir() if k.suffix.lower() in CSV_SUFFIXES + XLSX_SUFFIXES
                           and not k.name.startswith(("~$", ".")))
             files.extend(k for k in kids if k.resolve() != out_resolved)
+            if skipped is not None:
+                # Subfolders are not read; any spreadsheet under them, or an unsupported one here, is reported.
+                skipped.extend(str(k.relative_to(p)) for k in sorted(p.rglob("*"))
+                               if k.is_file() and not any(part.startswith(("~$", ".")) for part in k.relative_to(p).parts)
+                               and (k.suffix.lower() in UNREAD_SUFFIXES or (k.parent != p and k.suffix.lower() in CSV_SUFFIXES + XLSX_SUFFIXES)))
         else:
             files.append(p)
     if not files:
@@ -346,7 +397,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
         raise InputError(f"Unsupported workbook language: {lang}")
     labels = LABELS[lang]
     rules = load_rules(rules, lang=lang)
-    files = expand_inputs(inputs, out, lang=lang)
+    skipped = []
+    files = expand_inputs(inputs, out, lang=lang, skipped=skipped)
 
     alias, patterns, columns = {}, [], []
     for canon, aliases in rules.get("columns", {}).items():
@@ -359,9 +411,13 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
     fixed_columns = bool(columns)
 
     sources, records, unmapped, empty = OrderedDict(), [], OrderedDict(), []
+    dropped = OrderedDict()  # where -> count of input cells (numbers, formulas) that cannot reach any total
     for f in files:
-        title_rows = {}
-        tables = read_file(f, title_rows=title_rows, lang=lang)
+        title_rows, uncached = {}, {}
+        tables = read_file(f, title_rows=title_rows, uncached=uncached, lang=lang)
+        for name, n in uncached.items():
+            if n:
+                dropped[labels["dropped_formula"].format(name)] = n
         if not tables:
             empty.append(Path(f).name)
         for name, enc, header, body in tables:
@@ -382,17 +438,24 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
                 mapping.append(canon)
             for line, row in body:
                 rec, notes = {}, []
-                for canon, v in zip(mapping, row):
+                for h, canon, v in zip(header, mapping, row):
                     if canon is None:
+                        if looks_numeric(v):
+                            _count(dropped, labels["dropped_unmapped"].format(name, h))
                         continue
                     v = v.strip() if isinstance(v, str) else v
                     if rec.get(canon) in (None, ""):
                         rec[canon] = v
                     elif v not in (None, "") and v != rec[canon]:
                         notes.append(labels["dup_value"].format(canon, v))
+                        if looks_numeric(v):
+                            _count(dropped, labels["dropped_dup"].format(name, canon))
                 extra = [str(v).strip() for v in row[len(mapping):] if v is not None and str(v).strip()]
                 if extra:
                     notes.append(labels["extra_cells"].format(", ".join(extra)))
+                    for v in extra:
+                        if looks_numeric(v):
+                            _count(dropped, labels["dropped_extra"].format(name))
                 records.append({"src": name, "line": line, "values": rec, "notes": notes})
                 sources[name]["rows"] += 1
 
@@ -411,11 +474,31 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
         if vals and not any(looks_like_code(v) for v in vals) and (
                 not bad or (len(bad) < len(vals) / 2 and all(any(ch.isdigit() for ch in str(v)) for v in bad))):
             types[c] = "number"
+    for c in columns:
+        # A column that reads like amounts but stayed text ('N/A' in one cell, '$1,200', '−500') has no total at all.
+        if types.get(c) in ("number", "date") or c in rules.get("types", {}):
+            continue
+        vals = [r["values"].get(c) for r in records
+                if r["values"].get(c) not in (None, "") and not is_dash(r["values"].get(c))]
+        n = sum(looks_numeric(v) for v in vals)
+        if n and n >= len(vals) / 2 and not any(looks_like_code(v) for v in vals):
+            dropped[labels["dropped_text"].format(c)] = n
     missing = [c for c in (rules.get("sum") or []) if c not in columns]
     if missing:
         raise InputError(MESSAGES[lang]["sum"].format(', '.join(missing)))
     sums = list(rules["sum"]) if rules.get("sum") else [c for c in columns if types.get(c) == "number"]
     required = rules.get("required", [])
+
+    # '12%' becomes 12 while a percent cell (shown 50%) is 0.5 and a plain 50 is 50: their sum means nothing.
+    percent_mix = set()
+    for c in columns:
+        if types.get(c) != "number":
+            continue
+        vals = [r["values"].get(c) for r in records if r["values"].get(c) not in (None, "") and not is_dash(r["values"].get(c))]
+        pct = sum(isinstance(v, str) and v.strip().endswith("%") for v in vals)
+        if 0 < pct < len(vals):
+            percent_mix.add(c)
+            dropped[labels["dropped_percent"].format(c)] = pct
 
     for r in records:
         vals = r["values"]
@@ -430,6 +513,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
             if err:
                 r["notes"].append(f"{c} {err}")
             else:
+                if t == "number" and c in percent_mix and str(vals.get(c)).strip().endswith("%"):
+                    r["notes"].append(labels["percent_mix"].format(c))
                 vals[c] = conv
         for c in required:
             if vals.get(c) in (None, ""):
@@ -460,7 +545,8 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
                 cell.fill = ERR_FILL
     _formats(ws, columns, types)
 
-    report = _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels)
+    report = _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels,
+                             dropped, skipped)
 
     ds = wb.create_sheet(labels["duplicates"])
     _write_table(ds, columns + [*labels["source"], *labels["kept"]],
@@ -492,6 +578,10 @@ def merge(inputs, out, rules=None, dedupe_on=None, dedupe=True, lang="ko"):
     return report
 
 
+def _count(d, k):
+    d[k] = d.get(k, 0) + 1
+
+
 def _key(v):
     if isinstance(v, str):
         return v.strip()
@@ -512,7 +602,8 @@ def _total(rows, col):
     return sum((Decimal(str(r["values"][col])) for r in rows if _is_num(r["values"].get(col))), Decimal(0))
 
 
-def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels):
+def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmapped, key_cols, dedupe, labels, dropped,
+                    skipped):
     cs = wb.create_sheet(labels["checksum"], 1)
     head = list(labels["headers"])
     for s in sums:
@@ -542,6 +633,12 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
         readback = sum((Decimal(str(v[idx])) for v in sheet_rows if _is_num(v[idx])), Decimal(0))
         checks.append((labels["column_total"].format(s), _plain(_total(records, s) - _total(dups, s)),
                        _plain(readback)))
+    if dropped:
+        # Input numbers that no total can contain: the sums above would agree with each other and still be short.
+        checks.append((labels["dropped"], sum(dropped.values()), 0))
+    if skipped:
+        # Rows in files that were never opened cannot show up in any total above.
+        checks.append((labels["skipped"], len(skipped), 0))
     cs.append([])
     start = cs.max_row + 1
     cs.append(labels["checks"])
@@ -562,6 +659,10 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
             cs.append([labels["title_rows"], name, ", ".join(map(str, info["title_rows"]))])
     for name, hs in unmapped.items():
         cs.append([labels["unmapped"], name, ", ".join(hs)])
+    for where, n in dropped.items():
+        cs.append([labels["dropped"], where, n])
+    for name in skipped:
+        cs.append([labels["skipped"], name])
     cs.freeze_panes = "A2"
 
     return {
@@ -572,6 +673,8 @@ def _checksum_sheet(wb, ws, columns, sums, sources, records, kept, dups, unmappe
                      "after": _plain(_total(kept, s))} for s in sums},
         "checks": results, "check_ok": sum(r["ok"] for r in results), "check_total": len(results),
         "unmapped": {k: v for k, v in unmapped.items()},
+        "dropped_numbers": dict(dropped),
+        "skipped_files": list(skipped),
     }
 
 
