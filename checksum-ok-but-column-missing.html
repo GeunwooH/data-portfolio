@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기: 검산이 OK여도 열이 없을 수 있다</title>
-<meta name="description" content="PDF 표를 엑셀로 옮기고 숫자 개수·합계 검산이 OK였는데 연도 열이 통째로 빠졌던 사례(인구주택총조사 표, 8열→10열). 결과 엑셀의 열 수와 행 제목 열을 확인하는 파이썬 스크립트와 실제 출력.">
+<title>PDF 엑셀 변환 깨짐: 표의 열이 통째로 빠졌을 때 찾는 법 (검산이 OK여도)</title>
+<meta name="description" content="PDF를 엑셀로 변환했더니 표가 깨져 열 하나가 사라졌는데, 숫자 개수·합계 검산은 OK였던 연도 열이 통째로 빠졌던 사례(인구주택총조사 표, 8열→10열). 결과 엑셀의 열 수와 행 제목 열을 확인하는 파이썬 스크립트와 실제 출력.">
 <link rel="canonical" href="https://geunwooh.github.io/data-portfolio/checksum-ok-but-column-missing.html">
-<meta property="og:title" content="PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기 / The checksum said OK. A column was missing.">
+<meta property="og:title" content="PDF 엑셀 변환 깨짐: 빠진 열 찾기 / The checksum said OK. A column was missing.">
 <meta property="og:description" content="PDF 표 변환에서 숫자 검산이 못 잡는 것: 원인, 수정, 한계 (공개 자료).">
 <meta property="og:url" content="https://geunwooh.github.io/data-portfolio/checksum-ok-but-column-missing.html">
 <meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/post-open-border-after.png">
@@ -15,7 +15,7 @@
 {
  "@context": "https://schema.org",
  "@type": "BlogPosting",
- "headline": "PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기: 검산이 OK여도 열이 없을 수 있다",
+ "headline": "PDF 엑셀 변환 깨짐: 표의 열이 통째로 빠졌을 때 찾는 법 (검산이 OK여도)",
  "description": "PDF 표를 엑셀로 옮기고 숫자 개수·합계가 모두 일치했는데 연도 열이 통째로 빠져 있었다. 원인, 고친 방법, 검산 시트의 한계.",
  "inLanguage": "ko",
  "datePublished": "2026-12-21",
@@ -52,10 +52,10 @@ pre{background:#eef1f4;border-radius:6px;padding:12px 14px;overflow-x:auto;font-
 </head>
 <body><div class="wrap">
 <p><a href="./">← 작업 사례로 돌아가기 / Back to the portfolio</a></p>
-<h1>PDF 표를 엑셀로 옮긴 뒤 빠진 열 찾기</h1>
+<h1>PDF 엑셀 변환 깨짐: 빠진 열 찾기</h1>
 <div class="meta">검산이 OK여도 열이 없을 수 있다 · 2026-12-21 작성, 2026-12-23 다시 측정 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a> v0.1.0과 v0.1.19</div>
 
-<p><b>짧은 답:</b> 숫자 개수와 합계가 원문과 같아도 열이 통째로 빠질 수 있습니다. 변환한 엑셀을 열기 전에 <b>시트마다 열 수</b>와 <b>A열(행 제목)이 글자로 차 있는지</b>를 세어 보면 바로 드러납니다. 아래 스크립트 하나로 확인할 수 있고, 같은 PDF로 잰 결과는 다음과 같습니다.</p>
+<p><b>짧은 답:</b> PDF를 엑셀로 변환할 때 표가 깨지는 경우 중 가장 알아채기 어려운 것은 열 하나가 통째로 빠지는 경우입니다. 숫자 개수와 합계가 원문과 같아도 이런 일이 생길 수 있습니다. 변환한 엑셀을 열기 전에 <b>시트마다 열 수</b>와 <b>A열(행 제목)이 글자로 차 있는지</b>를 세어 보면 바로 드러납니다. 아래 스크립트 하나로 확인할 수 있고, 같은 PDF로 잰 결과는 다음과 같습니다.</p>
 
 <div class="tw"><table>
 <tr><th>버전</th><th>〈표 1〉 크기</th><th>A열 글자 칸</th><th>A열 첫 값</th><th>검산</th></tr>
