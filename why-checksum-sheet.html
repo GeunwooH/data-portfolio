@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF 엑셀 변환 결과 숫자 검증하기: 표마다 개수·합계를 원문과 대조하는 검산 시트</title>
-<meta name="description" content="PDF 표를 엑셀로 옮긴 뒤 숫자가 빠지거나 바뀌지 않았는지 확인하는 방법. 표마다 숫자 개수와 합계를 PDF 원문과 대조하는 검산 시트의 원리, 공개 PDF로 잰 정확도(숫자 1,192개 일치, 스캔본 91.5~96.6%), 그대로 따라 할 수 있는 명령과 실제 출력.">
+<title>PDF 표 엑셀 추출 파이썬: 추출한 숫자를 원문과 대조하는 검산 시트까지</title>
+<meta name="description" content="파이썬으로 PDF 표를 엑셀로 추출하고, 숫자가 빠지거나 바뀌지 않았는지 확인하는 방법. 표마다 숫자 개수와 합계를 PDF 원문과 대조하는 검산 시트의 원리, 공개 PDF로 잰 정확도(숫자 1,192개 일치, 스캔본 91.5~96.6%), 그대로 따라 할 수 있는 명령과 실제 출력.">
 <link rel="canonical" href="https://geunwooh.github.io/data-portfolio/why-checksum-sheet.html">
-<meta property="og:title" content="PDF 엑셀 변환 결과의 숫자 검증하기 (검산 시트)">
+<meta property="og:title" content="PDF 표 엑셀 추출 파이썬: 추출한 숫자 검증하기 (검산 시트)">
 <meta property="og:description" content="숫자 1,192개 대조, 스캔본 91.5~96.6%, 그리고 검산이 OK인데 열이 빠졌던 사례.">
 <meta property="og:url" content="https://geunwooh.github.io/data-portfolio/why-checksum-sheet.html">
 <meta property="og:image" content="https://geunwooh.github.io/data-portfolio/img/post-open-border-after.png">
@@ -15,7 +15,7 @@
 {
  "@context": "https://schema.org",
  "@type": "BlogPosting",
- "headline": "PDF 엑셀 변환 결과 숫자 검증하기: 표마다 개수·합계를 원문과 대조하는 검산 시트",
+ "headline": "PDF 표 엑셀 추출 파이썬: 추출한 숫자를 원문과 대조하는 검산 시트까지",
  "description": "PDF 표를 엑셀로 옮기면 숫자가 조용히 빠지거나 바뀐다. 표마다 숫자 개수와 합계를 원문과 대조하는 검산 시트가 무엇을 잡고 무엇을 못 잡는지 정리했다.",
  "inLanguage": "ko",
  "datePublished": "2026-12-21",
@@ -56,10 +56,10 @@ th{background:#eef1f4}
 </head>
 <body><div class="wrap">
 <p><a href="./">← 작업 사례로 돌아가기</a></p>
-<h1>PDF 엑셀 변환 결과의 숫자 검증하기</h1>
+<h1>PDF 표 엑셀 추출 파이썬: 숫자 검증까지</h1>
 <div class="meta">표마다 개수·합계를 원문과 대조하는 검산 시트 · 2026-12-21 작성, 2026-12-23 다시 측정 · 도구: <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">pdf2xlsx-checksum</a> (MIT, v0.1.19)</div>
 
-<p><b>짧은 답:</b> 변환된 엑셀을 눈으로 훑지 말고, <b>표마다 숫자 칸의 개수와 합계를 PDF 원문에서 따로 읽은 숫자의 개수·합계와 비교</b>하세요. 둘이 같으면 표 안의 숫자는 하나도 빠지거나 바뀌지 않은 것입니다. 아래 명령 4줄이면 공개 예제 PDF(2쪽, 표 2개)로 바로 해 볼 수 있고, 맥북(M4)에서 변환과 검산에 0.82초가 걸렸습니다.</p>
+<p><b>짧은 답:</b> 파이썬으로 PDF 표를 엑셀로 추출할 때는 <code>pip install</code> 한 줄로 설치하는 변환 도구에 검산을 함께 맡기세요. 추출된 엑셀을 눈으로 훑지 말고, <b>표마다 숫자 칸의 개수와 합계를 PDF 원문에서 따로 읽은 숫자의 개수·합계와 비교</b>하세요. 둘이 같으면 표 안의 숫자는 하나도 빠지거나 바뀌지 않은 것입니다. 아래 명령 4줄이면 공개 예제 PDF(2쪽, 표 2개)로 바로 해 볼 수 있고, 맥북(M4)에서 변환과 검산에 0.82초가 걸렸습니다.</p>
 
 <p>PDF 표를 엑셀로 옮기는 일은 대부분 "복사해서 붙여 넣고 눈으로 훑어보기"로 끝납니다. 문제는 틀린 결과가 티가 나지 않는다는 점입니다. 쉼표가 들어간 숫자가 글자로 바뀌어 합계에서 빠지고, 병합 셀 때문에 값이 한 칸 밀리고, 스캔본에서는 <code>4,5,6</code>이 <code>4,56</code>으로 읽힙니다. 엑셀은 이런 칸을 오류로 표시하지 않으니, 보고서에 들어간 뒤에야 숫자가 맞지 않는다는 것을 알게 됩니다.</p>
 
@@ -137,5 +137,5 @@ th{background:#eef1f4}
 <p><b>What OK means:</b> nothing was lost or changed inside the detected table. It does not prove that the table was found completely or that values sit in the right cells, and it says nothing about scans. Check the row-label column and the column totals against the PDF.</p>
 <p>Try it in your browser without uploading anything: <a href="demo/">PDF table to Excel demo</a>. Source and CLI (MIT): <a href="https://github.com/GeunwooH/pdf2xlsx-checksum">github.com/GeunwooH/pdf2xlsx-checksum</a>. If you want it done and checked by a person: <a href="https://contra.com/s/7ARNssZQ-pdf-tables-to-clean-excel-with-a-checksum-sheet">Contra</a>.</p>
 </div>
-</div></body>
+</body>
 </html>
